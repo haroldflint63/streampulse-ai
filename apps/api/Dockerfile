@@ -5,7 +5,7 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages packages
-RUN npm ci --workspace @streampulse/api --include-workspace-root
+RUN npm ci
 COPY apps/api apps/api
 RUN npm run build:api && npm prune --omit=dev
 

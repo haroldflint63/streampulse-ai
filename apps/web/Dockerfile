@@ -6,7 +6,7 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages packages
-RUN npm ci --workspace web --include-workspace-root
+RUN npm ci
 COPY apps/web apps/web
 COPY bench/results bench/results
 ARG NEXT_PUBLIC_API_BASE=http://localhost:8080

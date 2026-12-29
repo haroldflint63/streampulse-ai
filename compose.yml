@@ -17,7 +17,7 @@ services:
     healthcheck: { test: pg_isready -U streampulse, interval: 3s, retries: 10 }
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
-    ports: ['127.0.0.1:8080:8080']
+    ports: ["127.0.0.1:8080:8080"]
     environment:
       REDIS_URL: redis://redis:6379/0
       DATABASE_URL: postgres://streampulse:${POSTGRES_PASSWORD:-local-only}@postgres:5432/streampulse
@@ -29,16 +29,16 @@ services:
       postgres: { condition: service_healthy }
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile }
-    ports: ['127.0.0.1:3000:3000']
+    ports: ["127.0.0.1:3000:3000"]
     environment:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
   media:
     build:
       context: .
       dockerfile: services/media/Dockerfile
-      args: { BLENDER: '${BLENDER_VERSION:-}' }
+      args: { BLENDER: "${BLENDER_VERSION:-}" }
     image: streampulse-media
-    ports: ['127.0.0.1:8200:8200']
+    ports: ["127.0.0.1:8200:8200"]
     environment: &media-env
       REDIS_URL: redis://redis:6379/1
       MEDIA_DATABASE_URL: postgres://streampulse:${POSTGRES_PASSWORD:-local-only}@postgres:5432/streampulse
@@ -52,6 +52,7 @@ services:
       retries: 12
   worker:
     image: streampulse-media
+    pull_policy: never
     command: python -m streampulse_media.worker
     environment: *media-env
     volumes: [media:/data]
