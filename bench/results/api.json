@@ -1,0 +1,48 @@
+{
+  "measuredAt": "2026-12-29T07:11:10.362Z",
+  "machine": {
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGb": 8,
+    "os": "Darwin 27.2.0",
+    "node": "v25.6.1"
+  },
+  "setup": {
+    "viewers": 1000,
+    "seconds": 40,
+    "eventsPerSecond": 2000,
+    "readsPerSecond": 50,
+    "processes": 1
+  },
+  "viewersConnected": 1000,
+  "viewersAtOnce": 1000,
+  "eventsAccepted": 64050,
+  "eventsCounted": 64050,
+  "eventsPerSecond": 2002,
+  "snapshotsDelivered": 24965,
+  "failedChecks": 0,
+  "postEvents": {
+    "p50": 1.7,
+    "p95": 3.7,
+    "p99": 15.5,
+    "max": 87
+  },
+  "readMetrics": {
+    "p50": 0.5,
+    "p95": 1.3,
+    "p99": 8,
+    "max": 75.8
+  },
+  "webSocketRoundTrip": {
+    "p50": 0,
+    "p95": 1,
+    "p99": 11,
+    "max": 84
+  },
+  "memoryMb": {
+    "idle": 85,
+    "peak": 180
+  },
+  "peakCpuPercent": 27.9,
+  "limitsMet": true
+}

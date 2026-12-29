@@ -1,0 +1,70 @@
+{
+  "measuredAt": "2026-12-29T07:26:01.782Z",
+  "chrome": "159.0.8154.113",
+  "cases": {
+    "plain": {
+      "mean": 0,
+      "max": 0
+    },
+    "grade": {
+      "mean": 0,
+      "max": 0
+    },
+    "gains": {
+      "mean": 0,
+      "max": 0
+    },
+    "lut": {
+      "mean": 0,
+      "max": 0
+    },
+    "key": {
+      "mean": 0,
+      "max": 0
+    },
+    "matte": {
+      "mean": 0,
+      "max": 0
+    },
+    "blur": {
+      "mean": 0,
+      "max": 0
+    },
+    "sharpen": {
+      "mean": 0,
+      "max": 0
+    },
+    "edges": {
+      "mean": 0,
+      "max": 0
+    },
+    "bloom": {
+      "mean": 0,
+      "max": 0
+    },
+    "vignette": {
+      "mean": 0,
+      "max": 0
+    },
+    "grain": {
+      "mean": 0,
+      "max": 0
+    },
+    "embers": {
+      "mean": 0,
+      "max": 1
+    },
+    "hologram": {
+      "mean": 0,
+      "max": 0
+    },
+    "placed": {
+      "mean": 0,
+      "max": 0
+    },
+    "cover": {
+      "mean": 0,
+      "max": 0
+    }
+  }
+}

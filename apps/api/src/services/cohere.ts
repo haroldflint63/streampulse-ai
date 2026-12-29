@@ -1,5 +1,5 @@
-import { CircuitBreaker } from '../util/circuitBreaker.js';
 import { TtlCache } from '../util/cache.js';
+import { CircuitBreaker } from '../util/circuitBreaker.js';
 import { log } from '../util/logger.js';
 
 const breaker = new CircuitBreaker('cohere', { failureThreshold: 3, cooldownMs: 60_000 });
@@ -11,7 +11,9 @@ const cache = new TtlCache<string, number[]>(60 * 60_000); // 1h
  * always get *some* vector back. The fallback is good enough for unit tests
  * but obviously not for real recommendations.
  */
-export async function embed(text: string): Promise<{ vector: number[]; source: 'cohere' | 'fallback' }> {
+export async function embed(
+  text: string,
+): Promise<{ vector: number[]; source: 'cohere' | 'fallback' }> {
   const key = process.env.COHERE_API_KEY?.trim();
   if (!key) {
     return { vector: pseudoEmbed(text), source: 'fallback' };
@@ -24,7 +26,7 @@ export async function embed(text: string): Promise<{ vector: number[]; source: '
       const res = await fetch('https://api.cohere.com/v2/embed', {
         method: 'POST',
         headers: {
-          'authorization': `Bearer ${key}`,
+          authorization: `Bearer ${key}`,
           'content-type': 'application/json',
         },
         body: JSON.stringify({
@@ -49,9 +51,21 @@ export async function embed(text: string): Promise<{ vector: number[]; source: '
   }
 }
 
+/**
+ * Vectors that can be compared with each other. If the model fails for one text, all of them use the
+ * word-based vectors, because the two kinds have different sizes and meanings.
+ */
+export async function embedAll(texts: string[]): Promise<number[][]> {
+  const all = await Promise.all(texts.map(embed));
+  return all.every((e) => e.source === 'cohere')
+    ? all.map((e) => e.vector)
+    : texts.map(pseudoEmbed);
+}
+
 /** Cosine similarity for two equal-length vectors. */
 export function cosine(a: number[], b: number[]): number {
-  const len = Math.min(a.length, b.length);
+  if (a.length !== b.length) throw new Error('vectors of different sizes cannot be compared');
+  const len = a.length;
   let dot = 0,
     na = 0,
     nb = 0;
@@ -74,7 +88,10 @@ export function cosine(a: number[], b: number[]): number {
 function pseudoEmbed(text: string): number[] {
   const dims = 64;
   const v = new Array<number>(dims).fill(0);
-  for (const tok of text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)) {
+  for (const tok of text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)) {
     let h = 0;
     for (let i = 0; i < tok.length; i++) h = (h * 31 + tok.charCodeAt(i)) | 0;
     const idx = Math.abs(h) % dims;

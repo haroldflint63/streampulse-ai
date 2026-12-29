@@ -6,37 +6,45 @@
   color-scheme: dark;
 }
 
-html, body {
-  background: theme('colors.bg');
-  color: theme('colors.ink');
+html,
+body {
+  background: theme("colors.bg");
+  color: theme("colors.ink");
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
+:focus-visible {
+  outline: 2px solid theme("colors.accent2");
+  outline-offset: 2px;
 }
 
-/* Hide horizontal scrollbar on row carousels (Netflix-style). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 .row-scroll {
   scrollbar-width: none;
 }
-.row-scroll::-webkit-scrollbar { display: none; }
+.row-scroll::-webkit-scrollbar {
+  display: none;
+}
 
-/* Subtle vignette overlay used on hero. */
 .hero-fade {
   background: linear-gradient(
     to top,
-    theme('colors.bg') 0%,
-    rgba(10, 11, 15, 0.4) 60%,
-    rgba(10, 11, 15, 0) 100%
+    theme("colors.bg") 2%,
+    rgba(11, 12, 16, 0.55) 45%,
+    rgba(11, 12, 16, 0.15) 100%
   );
 }
 .hero-fade-side {
-  background: linear-gradient(
-    to right,
-    rgba(10, 11, 15, 0.95) 0%,
-    rgba(10, 11, 15, 0.55) 45%,
-    rgba(10, 11, 15, 0) 100%
-  );
+  background: linear-gradient(to right, rgba(11, 12, 16, 0.85) 0%, rgba(11, 12, 16, 0) 65%);
 }

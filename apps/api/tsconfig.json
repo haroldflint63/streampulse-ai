@@ -4,13 +4,21 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "paths": {
+      "@streampulse/analytics": ["../../packages/analytics/src"],
       "@streampulse/shared": ["../../packages/shared/src"],
       "@streampulse/events": ["../../packages/events/src"]
     }
   },
   "references": [
-    { "path": "../../packages/shared" },
-    { "path": "../../packages/events" }
+    {
+      "path": "../../packages/shared"
+    },
+    {
+      "path": "../../packages/analytics"
+    },
+    {
+      "path": "../../packages/events"
+    }
   ],
   "include": ["src/**/*"]
 }

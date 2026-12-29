@@ -1,240 +1,191 @@
-<div align="center">
-
 # StreamPulse AI
 
-### Netflix-style streaming UI · Real-time viral-moment engine · LLM-powered insights
+[![CI](https://github.com/haroldflint63/streampulse-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/haroldflint63/streampulse-ai/actions/workflows/ci.yml)
 
-**[▶ Live demo →](https://streampulse-ai.vercel.app)** &nbsp;·&nbsp;
-[Architecture](https://streampulse-ai.vercel.app/architecture) &nbsp;·&nbsp;
-[Case study](https://streampulse-ai.vercel.app/case-study)
+A streaming platform in miniature, and the tools a studio needs behind it: viewing analytics built from
+what really played, a video editor in the browser, a render farm, automatic quality control, and an
+assistant that may only quote measured numbers.
 
-![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)
-![Fastify](https://img.shields.io/badge/Fastify-5-000?logo=fastify)
-![Tailwind](https://img.shields.io/badge/Tailwind-3.4-38BDF8?logo=tailwindcss&logoColor=white)
-![Framer Motion](https://img.shields.io/badge/Framer_Motion-12-ff3158)
-![Recharts](https://img.shields.io/badge/Recharts-2-7C5CFF)
-![Groq](https://img.shields.io/badge/Groq-Llama_3.1-00D4A8)
-![Vercel](https://img.shields.io/badge/Vercel-Production-000?logo=vercel)
+**[Open the site](https://streampulse-ai.vercel.app)** · **[Guided demo, 77 seconds](https://streampulse-ai.vercel.app/demo)** · [Documentation](#documentation) · [Benchmarks](docs/benchmarks.md)
 
-</div>
+No sign-in and no keys are needed.
 
----
+![The Studio: preview, scopes, timeline and effect controls](docs/images/studio.jpg)
 
-## What is StreamPulse?
+## What it does
 
-A production-shaped, recruiter-grade demo of a **streaming discovery platform** with a
-**real-time viral-moment engine** layered on top. Browse a Netflix-style catalog,
-play any title from a working CDN-backed `<video>` element, and watch a live
-analytics layer (concurrent viewers, watch hours, drop-off alerts, AI insight) update
-in the background — same components you'd ship at a streaming platform's engineering
-team.
+| Page               | What happens there                                                                                                               |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `/` and `/watch`   | Openly licensed films. The player reports which seconds really played.                                                           |
+| `/live`            | The Viral Moment Engine: a weighted score over seven signals, on simulated streams.                                              |
+| `/studio`          | A timeline editor. Color, keying, blur, film and generated effects run as shaders on your graphics card. Exports OpenTimelineIO. |
+| `/quality-control` | Finds black, frozen, silent, clipped, over-compressed and broken video, with timecodes, and compares it with a repaired copy.    |
+| `/intelligence`    | Retention, replays, and where viewers left, lined up with the shots of the film.                                                 |
+| `/highlights`      | Cuts around a replayed moment, follows the subject, and exports 16:9, 9:16 and 1:1.                                              |
+| `/copilot`         | Answers questions about a film. Every number is checked against the evidence before it is shown.                                 |
+| `/render-farm`     | Jobs, workers and recovery after a worker was killed.                                                                            |
+| `/benchmarks`      | Measured speed and accuracy, with the misses.                                                                                    |
 
-> Open the demo, click **Play** on the hero, and the video starts immediately.
-> Click **Recruiter Demo** for a 6-step guided tour of the viral engine, weighted
-> scoring formula, and architecture.
+**Live, simulated or recorded.** The public site runs without the analytics API and the media service,
+because those need servers. There, the audience is simulated, media jobs are recordings of real runs, and
+each page says which. The Studio's editing and preview are fully live, in your browser. To run everything
+for real, use [Docker](#run-it).
 
----
+|                                                            |                                                                   |
+| ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| ![Quality control report](docs/images/quality-control.jpg) | ![Audience retention against shots](docs/images/intelligence.jpg) |
+| ![Render farm](docs/images/render-farm.jpg)                | ![Copilot with its evidence](docs/images/copilot.jpg)             |
 
-## Highlights
+## How it fits together
 
-- 🎬 **Netflix-style homepage** — cinematic hero, three carousel rows ("Trending now"
-  numbered, "Continue exploring", "Open-source cinema"), glass analytics strip
-  overlapping the hero.
-- ▶️ **Working video player** — `<video>` with muted autoplay + a "Tap for sound"
-  overlay that satisfies browser autoplay policies. All 6 catalog titles served from
-  Blender Foundation, w3.org, and test-videos.co.uk (HTTP 206 verified).
-- 📡 **Stream telemetry** — `play / pause / seek / stop / ended` events POST to
-  `/api/events` (no-op when backend is offline).
-- 🔥 **Viral Moment Engine** — weighted score (0–100) over viewer velocity, chat
-  velocity, sentiment, trend match, platform popularity, and a z-score anomaly term.
-- 🤖 **AI insights** — `/api/insight` and `/api/explain` proxy strict-JSON Groq
-  (Llama 3.1 8B Instant) calls; UI shows a `Groq · live` / `Heuristic` badge so the
-  state is never ambiguous.
-- 📈 **Live charts** — Recharts area chart of concurrent viewers (last 60s),
-  per-card SVG sparklines.
-- 🎯 **Alert dispatcher** — animates new drop-off alerts in with idempotency on
-  `(streamId, kind)`.
-- 🧭 **Architecture page** — full data-flow diagram + service layers + DB schema.
-- 📚 **Case study page** — problem, formula, tradeoffs, scaling, future work, resume
-  bullets.
-- 👋 **Recruiter Demo** — 6-step guided tour with progress dots and an auto-fired
-  spike at step 4.
-- 🛡️ **Failure-soft** — backend offline → in-browser `LocalSimulator`; Groq timeout
-  → heuristic narrative; bad video source → retry overlay. Every state is visible.
-
----
-
-## Architecture
-
-```
-┌─────────────────┐  events  ┌─────────────┐   xadd   ┌──────────────┐
-│  Browser / SDK  │─────────▶│ API Gateway │─────────▶│ Redis Streams│
-└─────────────────┘          │  Fastify+ws │          │  (ingest log)│
-        ▲                    └─────────────┘          └──────────────┘
-        │                          │                         │ xreadgroup
-        │ ws                       │ ws fan-out              ▼
-        │                          ▼                  ┌──────────────┐
-        │                   ┌─────────────┐           │   Scoring    │
-        │                   │ WS Fan-out  │◀──pub─────│   Worker     │
-        │                   └─────────────┘   Redis   └──────────────┘
-        │                          ▲          pub/sub        │
-        │                          │                         │ score+rank
-        │                          │                  ┌──────────────┐
-        │                          │                  │ Ranking Store│
-        │                          │                  │  ZSET + PG   │
-        │                          │                  └──────────────┘
-        │                          │
-        │                   ┌─────────────┐
-        └──── /api/explain ─│ Groq Llama  │  same-origin proxy ·
-        └──── /api/insight  │ 3.1 Instant │  key never reaches the browser
-                            └─────────────┘
+```mermaid
+flowchart LR
+  subgraph Browser
+    P[Player] 
+    S[Studio<br/>WebGL2]
+  end
+  subgraph Next.js
+    W[Pages]
+    C[Copilot route]
+  end
+  P -- played seconds --> A[Analytics API<br/>Fastify]
+  A -- live totals, WebSocket --> W
+  A --> R1[(Redis Streams)]
+  R1 -- consumer group --> A
+  A --> D[(PostgreSQL)]
+  S -- upload, render --> M[Media API<br/>FastAPI]
+  M --> Q[(Redis queue)]
+  Q --> K1[Worker]
+  Q --> K2[Worker]
+  K1 & K2 --> F[(Files<br/>disk, optional S3)]
+  M --> D
+  C -. optional .-> G[Language model]
 ```
 
-**Layer breakdown** (full table at [/architecture](https://streampulse-ai.vercel.app/architecture)):
+**Viewing data.** The player sends the stretches that played, not the time the tab was open. The API
+checks each event, writes it to a Redis Stream and answers. A consumer group stores it in PostgreSQL and
+confirms it only after that. An event that arrives twice counts once.
 
-| Layer            | Tech                                              | Role                                     |
-| ---------------- | ------------------------------------------------- | ---------------------------------------- |
-| Frontend         | Next.js 15 · React 19 · Tailwind · Framer Motion · Recharts | Catalog, hero, live dashboard, animations |
-| API Gateway      | Fastify 5 · Zod · pino · helmet · rate-limit      | HTTP + WS, validation, TLS               |
-| Stream Ingestion | Redis Streams (xadd / xreadgroup)                 | Buffered event log, consumer groups      |
-| Scoring Worker   | Node worker · weighted blender · EWMA z-score     | Per-second viral score                   |
-| Ranking Store    | Postgres + Redis ZSET                             | Hot leaderboard + history                |
-| AI Explanation   | Groq Llama 3.1 8B Instant                         | "Why is this trending" narratives        |
-| Alert Dispatcher | Redis pub/sub · WS fan-out                        | Real-time breakout alerts                |
+**Video pipeline.** An upload is identified by its content, probed, and prepared: a proxy with a keyframe
+every half second, a waveform, a filmstrip, shots and camera movement. After that, each job is a
+validated set of parameters in a queue. Workers rent jobs with a lease. If one dies, another takes over.
 
----
+**VFX workflow.** The preview and the export run the _same GLSL files_, in WebGL2 and in Python through
+moderngl. A test draws 16 cases in Chrome and compares them with the server's pictures: the largest
+difference is 1 of 255 levels.
 
-## AI scoring formula
+## Results
 
-```
-score = 100 · Σ wᵢ · normalize(signalᵢ)
+Measured on an Apple M2 with 8 GB, with load generator and server on the same machine. The raw files are in
+[`bench/results`](bench/results), and the method and misses are in [docs/benchmarks.md](docs/benchmarks.md).
 
-w_viewerVelocity     = 0.22   ← +% viewers in last 10 min  (sigmoid)
-w_chatVelocity       = 0.22   ← chat msgs/s vs baseline    (sigmoid)
-w_anomalyScore       = 0.20   ← rolling EWMA z-score
-w_sentiment          = 0.12   ← chat sentiment NLP (-1..1)
-w_trendMatch         = 0.12   ← title/category vs trends
-w_platformPopularity = 0.07   ← log10(followers)/5
-w_viewersBase        = 0.05   ← log10(viewers)/5
-```
+|                                                 |                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------- |
+| Viewers connected at once                       | 1,000, on one process (the test's size, not its limit)              |
+| Events                                          | 2,002 per second sent; 64,050 accepted, 64,050 counted              |
+| Posting 50 events                               | p50 1.7 ms, p95 3.7 ms, p99 15.5 ms                                 |
+| 1080p timeline with six effects                 | 34 frames per second                                                |
+| Quality control, planted defects in 132 files   | precision 98.8%, recall 94.3%                                       |
+| Scene detection, 156 planted joins              | precision 100%, recall 95.5%                                        |
+| Scene detection, a real trailer labelled by eye | 12 of 18 found, no false alarms                                     |
+| Worker killed mid-render                        | taken over after 14.7 s (median, 15 s lease); 4 of 4 files complete |
 
-Each signal is normalized to `[0,1]` independently before the weighted sum. Viewer
-velocity passes through a sigmoid so a +50% jump saturates near 0.95; viewer base is
-log-scaled so a 50k stream isn't worth 10x a 5k stream.
+## Technology
 
-[**→ Why these weights & tradeoffs**](https://streampulse-ai.vercel.app/case-study)
+- **Web:** Next.js 15, React 19, TypeScript, Tailwind, WebGL2, Recharts
+- **Analytics API:** Fastify 5, WebSocket, Redis Streams, PostgreSQL
+- **Media service:** Python 3.13, FastAPI, FFmpeg, OpenCV, PySceneDetect, moderngl, OpenColorIO, OpenEXR, OpenTimelineIO
+- **Optional:** Blender for 3D titles, faster-whisper for captions, S3 or R2 for files, OpenTelemetry for traces, Groq for language
+- **Checks:** Vitest, pytest, Playwright, axe, k6, mypy strict, Ruff, Biome, GitHub Actions
 
----
+## Run it
 
-## System design highlights
-
-- **Latency budget** — event-to-ranked-update p95 ≤ 1.2s · WS fan-out p50 ≤ 50ms.
-- **Edge cache + per-IP rate limit** on `/api/explain` (cuts LLM spend ~6× in load tests).
-- **Hot/cold tiering** — top ~500 streams scored every 1s; long tail every 10s.
-- **Stateless workers** sharded by `hash(streamId)` over Redis consumer groups.
-- **Failure-soft** — three independent fallback layers, all documented in source.
-
----
-
-## Run locally
+**Everything, with Docker:**
 
 ```bash
-git clone https://github.com/haroldflint63/streampulse-ai
-cd streampulse-ai
+git clone https://github.com/haroldflint63/streampulse-ai && cd streampulse-ai
+docker compose up --build
+```
+
+Then open <http://localhost:3000>. This starts the site, the analytics API, the media service, two workers,
+Redis and PostgreSQL. For 3D titles, build with `BLENDER_VERSION=5.2.6 docker compose up --build`.
+
+**Only the site and the analytics API**, with Node 20 or later:
+
+```bash
 npm install
-
-# .env (see .env.example)
-echo 'GROQ_API_KEY=gsk_...' >> .env
-
-npm -w web run dev    # http://localhost:3000
+npm run build:libs
+npm run dev
 ```
 
-`GROQ_API_KEY` is optional — without it `/api/explain` and `/api/insight` return
-deterministic heuristic narratives and the UI shows a `Heuristic` badge.
-
----
-
-## Deploy
-
-The `web` workspace deploys to Vercel as-is (no config). Set `GROQ_API_KEY` in the
-project's environment variables for live LLM narratives.
+**The media service**, with Python 3.13, FFmpeg and Redis:
 
 ```bash
-vercel --prod
+cd services/media
+python3.13 -m venv .venv && source .venv/bin/activate
+pip install -c constraints.txt -e ".[dev]"
+export REDIS_URL=redis://localhost:6379/1
+uvicorn streampulse_media.api:app --port 8200   # in one terminal
+python -m streampulse_media.worker                               # in another
 ```
 
-The optional Fastify backend deploys to Render via the included `render.yaml`.
+Set `NEXT_PUBLIC_MEDIA_API=http://localhost:8200` for the site.
 
----
+**Settings.** Everything has a working default. [`.env.example`](.env.example) lists and explains all of them,
+and [docs/deployment.md](docs/deployment.md) says which ones a public server needs.
 
-## Folder structure
+## Tests
 
-```
-apps/
-  web/                    Next.js 15 frontend
-    app/
-      page.tsx            Netflix-style homepage with live analytics
-      architecture/       System-design page
-      case-study/         Engineering write-up
-      api/
-        explain/          Groq proxy for stream narratives
-        insight/          Groq proxy for aggregate insights
-        events/           Watch-event ingestion endpoint
-      watch/[movieId]/    Video player (autoplay + tap-for-sound)
-    components/
-      Hero.tsx            Cinematic featured-title block
-      MovieRow.tsx        Numbered, hover-zoom carousel
-      InsightPanel.tsx    Groq narrative card
-      AnalyticsLists.tsx  TopList + AlertList
-      viral/              Sidebar, StreamCard, Sparkline, RecruiterTour, …
-    lib/
-      sampleMovies.ts     6 verified-playable titles
-      localSim.ts         in-browser metrics + insight simulator
-      viralEngine.ts      weighted scoring + anomaly detection
-      viralSim.ts         in-browser pipeline simulator
-      sampleStreams.ts    seeded fake live streams
-  api/                    Fastify backend (optional, deploys to Render)
-packages/
-  shared/                 Wire-format types shared across runtimes
-  events/                 Telemetry event schemas
+```bash
+npm run lint && npm run typecheck && npm test
+cd services/media && ruff check . && mypy && pytest          # needs Redis and FFmpeg
+cd apps/web && npx playwright test                           # needs a build and Chrome
 ```
 
----
+CI runs these on every pull request. It also starts the whole platform in Docker, watches a film, checks a file,
+renders a timeline, and restarts the API to see that no event is lost.
 
-## Future roadmap
+## Decisions and their price
 
-- 🧠 Real chat-sentiment ONNX model (DistilBERT) running in the worker
-- 🪪 Cross-platform creator identity resolution
-- ⏪ Replay mode — scrub the last hour of viral moments with the score curve
-- 👤 Supabase auth + RLS for user favorites & follows
-- 🔔 Service-worker push notifications on viral alerts
-- 🧪 A/B tested weight vectors optimizing CTR-to-stream
+| Decision                                  | Why                                            | Price                                |
+| ----------------------------------------- | ---------------------------------------------- | ------------------------------------ |
+| Count played stretches, not open time     | Watch time cannot grow while paused or stalled | The player has more to do            |
+| Redis Streams, not Kafka                  | One dependency also serves the render queue    | History is limited by memory         |
+| Leases, not a worker registry             | A dead worker needs no detection, only a clock | Recovery waits for the lease         |
+| One set of shaders for preview and export | What you see is what is rendered               | Effects are limited to what both run |
+| Fixed templates, never user code          | Uploads and AI cannot run anything             | Less freedom than a script           |
+| Refuse AI text with an unknown number     | A wrong figure is worse than a dry answer      | More answers come from fixed rules   |
 
----
+## Limits
 
-## Resume bullets
+- The public site does not run the API, the workers or uploads. Run Docker for those.
+- Clipped sound is the weakest check: half of the planted cases were found.
+- Scene detection misses dissolves, flashes and shots shorter than 0.4 seconds.
+- Planted defects are cleaner than real ones. Expect lower accuracy on a real archive.
+- There are no user accounts. One token protects the media service.
+- There is no connection to Frame.io, Twitch or YouTube. I had no account to test them with.
+- The browser previews video the browser can decode. ProRes and similar need the media service's proxy.
 
-- **Built a real-time AI stream-discovery platform** (Next.js 15, React 19,
-  TypeScript, Fastify, WebSockets, Redis Streams, Groq Llama 3.1) that serves a
-  Netflix-style catalog with a live viral-score overlay updated every second.
-- **Designed a weighted-feature scoring engine** (viewer velocity, chat velocity,
-  sentiment, trend match, EWMA z-score anomaly) with per-signal normalization;
-  shipped a same-origin `/api/explain` Groq proxy generating 1-sentence narratives
-  at ~700ms p95 with edge cache + per-IP rate limiting.
-- **Engineered a failure-soft dual-mode runtime**: when the backend is offline, the
-  frontend falls back to a deterministic in-browser `LocalSimulator` driving the
-  same UI components — the dashboard is never empty, even during cold starts.
-- **Built a recruiter-grade UI**: glass-morphism panels, cinematic hero, hover-zoom
-  carousels, autoplay-safe video player with a "Tap for sound" overlay, animated
-  drop-off alert feed (Framer Motion), Recharts velocity chart, and a 6-step guided
-  "Recruiter Demo" tour explaining the architecture in under 60 seconds.
+**Next:** dissolve detection, a better clipping check, hardware encoding, and rendering one timeline in parts
+on several workers.
 
----
+## Documentation
 
-<div align="center">
+[Architecture](docs/architecture.md) ·
+[Video processing](docs/video-processing.md) ·
+[VFX pipeline](docs/vfx-pipeline.md) ·
+[Quality control](docs/quality-control.md) ·
+[Distributed rendering](docs/distributed-rendering.md) ·
+[Machine learning](docs/machine-learning.md) ·
+[API and database](docs/api.md) ·
+[Benchmarks](docs/benchmarks.md) ·
+[Deployment](docs/deployment.md) ·
+[Design questions](docs/interview-preparation.md)
 
-Built by **Harold Flint** · MIT Licensed
+## License and credits
 
-</div>
+The code is under the [MIT License](LICENSE). _Sintel_, _Big Buck Bunny_, _Tears of Steel_ and _Elephants Dream_ are
+© Blender Foundation, Creative Commons Attribution. The green-screen clip was made for this project by
+[a script](services/media/scripts/make_green_screen.py). IBM Plex is under the SIL Open Font License.
+
+This is a portfolio project by Harold Flint. It is not connected to any streaming company.

@@ -1,0 +1,65 @@
+# The whole platform on one computer: docker compose up --build, then http://localhost:3000
+name: streampulse
+services:
+  redis:
+    image: redis:7-alpine
+    # Events and jobs are written to disk, so they survive a restart.
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes: [redis:/data]
+    healthcheck: { test: redis-cli ping, interval: 3s, retries: 10 }
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: streampulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+      POSTGRES_DB: streampulse
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck: { test: pg_isready -U streampulse, interval: 3s, retries: 10 }
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgres://streampulse:${POSTGRES_PASSWORD:-local-only}@postgres:5432/streampulse
+      WEB_ORIGIN: http://localhost:3000
+      DEMO_MODE: ${DEMO_MODE:-true}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    depends_on: &data
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+  media:
+    build:
+      context: .
+      dockerfile: services/media/Dockerfile
+      args: { BLENDER: "${BLENDER_VERSION:-}" }
+    image: streampulse-media
+    ports: ["127.0.0.1:8200:8200"]
+    environment: &media-env
+      REDIS_URL: redis://redis:6379/1
+      MEDIA_DATABASE_URL: postgres://streampulse:${POSTGRES_PASSWORD:-local-only}@postgres:5432/streampulse
+      WEB_ORIGIN: http://localhost:3000
+      MEDIA_API_TOKEN: ${MEDIA_API_TOKEN:-}
+    volumes: [media:/data]
+    depends_on: *data
+    healthcheck:
+      test: python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8200/health')"
+      interval: 5s
+      retries: 12
+  worker:
+    image: streampulse-media
+    pull_policy: never
+    command: python -m streampulse_media.worker
+    environment: *media-env
+    volumes: [media:/data]
+    depends_on:
+      media: { condition: service_healthy }
+    deploy: { replicas: 2 }
+volumes:
+  redis:
+  postgres:
+  media:

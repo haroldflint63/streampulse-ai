@@ -3,7 +3,7 @@ services:
     name: streampulse-api
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm install && npm run build:api
     startCommand: npm run start:api
     healthCheckPath: /health
     envVars:
@@ -17,11 +17,11 @@ services:
         value: "true"
       - key: DEMO_USERS
         value: "120"
-      - key: DEMO_EVENT_RATE_HZ
-        value: "8"
       - key: WEB_ORIGIN
         sync: false
       - key: REDIS_URL
+        sync: false
+      - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL
         sync: false
@@ -32,6 +32,6 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: GROQ_MODEL
-        value: llama-3.1-8b-instant
+        value: openai/gpt-oss-20b
       - key: TMDB_API_KEY
         sync: false

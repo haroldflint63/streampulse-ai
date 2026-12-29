@@ -1,6 +1,6 @@
 /**
  * Resilient WebSocket client with reconnect + state-driven status reporting.
- * Designed to live in a React Context — call `connect()` once on mount.
+ * Used by lib/live.tsx.
  */
 import type { WsMessage } from '@streampulse/shared';
 
@@ -17,6 +17,8 @@ export class WsClient {
   private retries = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private manuallyClosed = false;
+  private latencyListeners = new Set<(ms: number) => void>();
+  private pinger: ReturnType<typeof setInterval> | null = null;
 
   constructor(private url: string) {}
 
@@ -47,11 +49,21 @@ export class WsClient {
     return () => this.statusListeners.delete(fn);
   }
 
+  onLatency(fn: (ms: number) => void): () => void {
+    this.latencyListeners.add(fn);
+    return () => this.latencyListeners.delete(fn);
+  }
+
+  private ping(): void {
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    this.socket.send(JSON.stringify({ type: 'ping', sentAt: performance.now() }));
+  }
+
   private open(): void {
     this.setStatus(this.retries === 0 ? 'connecting' : 'reconnecting');
     try {
       this.socket = new WebSocket(this.url);
-    } catch (err) {
+    } catch {
       this.setStatus('error');
       this.scheduleReconnect();
       return;
@@ -60,10 +72,18 @@ export class WsClient {
     this.socket.onopen = () => {
       this.retries = 0;
       this.setStatus('open');
+      this.ping();
+      if (this.pinger) clearInterval(this.pinger);
+      this.pinger = setInterval(() => this.ping(), 5_000);
     };
     this.socket.onmessage = (e) => {
       try {
         const msg = JSON.parse(typeof e.data === 'string' ? e.data : '') as WsMessage;
+        if (msg.type === 'pong') {
+          const ms = performance.now() - msg.data.sentAt;
+          for (const l of this.latencyListeners) l(ms);
+          return;
+        }
         for (const l of this.listeners) l(msg);
       } catch {
         // ignore malformed
@@ -73,6 +93,7 @@ export class WsClient {
       this.setStatus('error');
     };
     this.socket.onclose = () => {
+      if (this.pinger) clearInterval(this.pinger);
       this.setStatus('closed');
       if (!this.manuallyClosed) this.scheduleReconnect();
     };

@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+**/dist
+**/__pycache__
+**/*.tsbuildinfo
+.git
+.env
+.env.*
+!.env.example
+.vercel
+data
+bench/results/*.log

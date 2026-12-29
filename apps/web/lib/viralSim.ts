@@ -8,14 +8,9 @@
  * The same outputs the dashboard consumes here would be produced by a
  * Fastify + Redis Streams + ws fan-out service in production.
  */
-import type {
-  LiveStream,
-  ViralAlert,
-  ViralSignals,
-  ViralSnapshot,
-} from '@streampulse/shared';
-import { explainStream, rankStreams, scoreStream } from './viralEngine';
+import type { LiveStream, ViralAlert, ViralSignals, ViralSnapshot } from '@streampulse/shared';
 import { SAMPLE_STREAMS } from './sampleStreams';
+import { explainStream, rankStreams, scoreStream } from './viralEngine';
 
 interface Listeners {
   onSnapshot?: (s: ViralSnapshot) => void;
