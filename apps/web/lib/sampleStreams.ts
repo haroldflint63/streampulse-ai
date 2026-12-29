@@ -2,7 +2,7 @@ import type { LiveStream, StreamCategory, StreamPlatform } from '@streampulse/sh
 import { explainStream, scoreStream } from './viralEngine';
 
 /**
- * Seed catalog of fake live streams.  Thumbnails are SVG data URIs so the
+ * Invented live streams. None of these channels exist.  Thumbnails are SVG data URIs so the
  * dashboard renders even with strict CSP / no remote image domains.
  */
 
@@ -26,7 +26,7 @@ const SEEDS: Seed[] = [
     id: 'str-001',
     platform: 'twitch',
     channel: 'NovaPlays',
-    title: 'WORLD FIRST attempt — Mythic raid blind run',
+    title: 'Raid night, first attempt',
     category: 'gaming',
     thumb: ['#7c5cff', '#ff3158'],
     baseViewers: 28_400,
@@ -35,7 +35,7 @@ const SEEDS: Seed[] = [
     id: 'str-002',
     platform: 'kick',
     channel: 'OffTheGrid',
-    title: 'IRL Tokyo at 3am — found a hidden ramen alley',
+    title: 'Tokyo at 3 am, looking for ramen',
     category: 'irl',
     thumb: ['#ff3158', '#ffb547'],
     baseViewers: 12_100,
@@ -44,7 +44,7 @@ const SEEDS: Seed[] = [
     id: 'str-003',
     platform: 'youtube',
     channel: 'GrandMasterChess',
-    title: 'Titled Tuesday — Magnus vs Hikaru rematch live',
+    title: 'Blitz final, game five of five',
     category: 'esports',
     thumb: ['#00d4a8', '#7c5cff'],
     baseViewers: 41_900,
@@ -53,7 +53,7 @@ const SEEDS: Seed[] = [
     id: 'str-004',
     platform: 'twitch',
     channel: 'LoFiCarter',
-    title: 'late-night beats · take requests',
+    title: 'Late-night beats, taking requests',
     category: 'music',
     thumb: ['#1c1f2a', '#7c5cff'],
     baseViewers: 4_800,
@@ -62,7 +62,7 @@ const SEEDS: Seed[] = [
     id: 'str-005',
     platform: 'tiktok',
     channel: 'AvaSpeaks',
-    title: 'reacting to the leaked NDA documents 🔥',
+    title: 'answering your questions for an hour',
     category: 'talk',
     thumb: ['#ff4757', '#ffb547'],
     baseViewers: 67_200,
@@ -71,7 +71,7 @@ const SEEDS: Seed[] = [
     id: 'str-006',
     platform: 'twitch',
     channel: 'BoltRacing',
-    title: 'F1 sim · qualifying lap on Spa in the wet',
+    title: 'Racing sim, qualifying lap in the wet',
     category: 'sports',
     thumb: ['#0a84ff', '#00d4a8'],
     baseViewers: 9_500,
@@ -80,7 +80,7 @@ const SEEDS: Seed[] = [
     id: 'str-007',
     platform: 'youtube',
     channel: 'PixelForge',
-    title: 'speedpaint — character design from chat prompts',
+    title: 'Painting characters from chat ideas',
     category: 'creative',
     thumb: ['#ff3158', '#7c5cff'],
     baseViewers: 2_300,
@@ -89,7 +89,7 @@ const SEEDS: Seed[] = [
     id: 'str-008',
     platform: 'kick',
     channel: 'NightShift',
-    title: 'horror run · Resident Evil Remake first time',
+    title: 'horror night, first time playing',
     category: 'gaming',
     thumb: ['#13151c', '#ff4757'],
     baseViewers: 6_400,

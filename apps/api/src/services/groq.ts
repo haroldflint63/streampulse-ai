@@ -1,7 +1,12 @@
+import { unsupported } from '@streampulse/analytics';
 import type { AggregateMetrics, Insight } from '@streampulse/shared';
 import { TtlCache } from '../util/cache.js';
 import { CircuitBreaker } from '../util/circuitBreaker.js';
 import { log } from '../util/logger.js';
+
+const CURRENT = 'openai/gpt-oss-20b';
+/** The model from GROQ_MODEL, once Groq has said that it is gone. */
+let retired = '';
 
 const breaker = new CircuitBreaker('groq', { failureThreshold: 3, cooldownMs: 60_000 });
 // Insights only need to be ~fresh; we don't want to pay the LLM every poll.
@@ -18,7 +23,8 @@ export async function generateInsight(metrics: AggregateMetrics): Promise<Insigh
   if (cached) return cached;
 
   const key = process.env.GROQ_API_KEY?.trim();
-  const model = process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-20b';
+  const wanted = process.env.GROQ_MODEL?.trim() || CURRENT;
+  const model = wanted === retired ? CURRENT : wanted;
 
   if (!key) {
     const fb = fallbackInsight(metrics);
@@ -39,26 +45,32 @@ export async function generateInsight(metrics: AggregateMetrics): Promise<Insigh
         body: JSON.stringify({
           model,
           temperature: 0.3,
-          max_tokens: 220,
+          max_completion_tokens: 600,
+          ...(model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
           response_format: { type: 'json_object' },
           messages: [
             {
               role: 'system',
               content:
-                'You are an analytics assistant for a streaming platform. Respond with strict JSON: {"insight": "...", "recommendation": "..."}. Each field 1 sentence, plain English, actionable, no marketing fluff.',
+                'You are an analytics assistant for a streaming platform. Respond with strict JSON: {"insight": "...", "recommendation": "..."}. Each field 1 sentence, plain English, no marketing. Use only numbers from the data.',
             },
             { role: 'user', content: prompt },
           ],
         }),
         signal: AbortSignal.timeout(6_000),
       });
-      if (!res.ok) throw new Error(`groq ${res.status}`);
+      if (!res.ok) {
+        if (/model_not_found|model_decommissioned/.test(await res.text())) retired = model;
+        throw new Error(`groq ${res.status}`);
+      }
       const json = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
       };
       const content = json.choices?.[0]?.message?.content ?? '';
       log.debug('groq latency', { ms: Date.now() - start });
       const parsed = JSON.parse(content) as { insight?: string; recommendation?: string };
+      const invented = unsupported(`${parsed.insight} ${parsed.recommendation}`, prompt);
+      if (invented.length) throw new Error(`invented numbers: ${invented.join(', ')}`);
       const insight: Insight = {
         insight: parsed.insight ?? 'No insight available.',
         recommendation: parsed.recommendation ?? 'Continue monitoring.',

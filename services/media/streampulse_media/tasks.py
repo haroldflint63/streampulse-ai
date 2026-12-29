@@ -471,11 +471,10 @@ def highlight(ctx: Context, p: Highlight) -> dict[str, Any]:
             cancelled=ctx.cancelled,
         )  # fmt: skip
         versions.append({"shape": shape, "file": f"{slug}.mp4", **made})
-    for i, share in enumerate((0.2, 0.5, 0.8)):
-        at = round((p.start + (end - p.start) * share) * info.fps)
-        ops.still(
-            path, info, ctx.folder / f"thumbnail-{i}.jpg", at, min(1280, ops.even(info.width))
-        )
+    third = (end - p.start) / 3
+    for i in range(3):
+        ops.best_still(path, info, ctx.folder / f"thumbnail-{i}.jpg", p.start + i * third,
+                       p.start + (i + 1) * third, min(1280, ops.even(info.width)))  # fmt: skip
     local = [qc.Cue(max(0, c.start - p.start), min(end, c.end) - p.start, c.text)
              for c in cues if c.end > p.start and c.start < end]  # fmt: skip
     if local:

@@ -1,6 +1,10 @@
-import type { Movie, WatchEvent } from '@streampulse/shared';
+import type { VideoReport } from '@streampulse/analytics';
+import type { Movie } from '@streampulse/shared';
 
-export const API_BASE = (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_BASE) || '';
+export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? '').trim().replace(/\/$/, '');
+export const WS_URL =
+  (process.env.NEXT_PUBLIC_WS_URL ?? '').trim() ||
+  (API_BASE ? `${API_BASE.replace(/^http/, 'ws')}/ws` : '');
 
 export async function getMovies(): Promise<Movie[]> {
   if (!API_BASE) return [];
@@ -28,20 +32,10 @@ export async function getSimilar(id: string): Promise<Movie[]> {
   return json.similar;
 }
 
-export async function postWatchEvent(evt: WatchEvent): Promise<void> {
-  if (!API_BASE) return;
-  // Fire-and-forget — keepalive lets it survive a navigation.
-  await fetch(`${API_BASE}/watch-event`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(evt),
-    keepalive: true,
-  }).catch(() => {});
-}
-
-export async function getMetricsSnapshot(): Promise<unknown> {
+/** Retention, replays and key moments of one video, from real players. */
+export async function getVideoReport(id: string, hours = 24 * 7): Promise<VideoReport | null> {
   if (!API_BASE) return null;
-  const res = await fetch(`${API_BASE}/metrics`, { cache: 'no-store' });
-  if (!res.ok) return null;
-  return res.json();
+  const url = `${API_BASE}/videos/${encodeURIComponent(id)}/analytics?hours=${hours}`;
+  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8_000) });
+  return res.ok ? ((await res.json()) as VideoReport) : null;
 }

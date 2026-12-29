@@ -188,6 +188,19 @@ def still(src: Path, info: MediaInfo, out: Path, frame: int, width: int | None =
     raise MediaError(f"There is no frame {frame}. The last is {info.frames - 1}.")
 
 
+def best_still(src: Path, info: MediaInfo, out: Path, start: float, end: float, width: int) -> None:
+    """The frame with the most contrast among a few, so a fade does not become the thumbnail."""
+    size = (width, even(info.height * width / info.width))
+    best, most = None, -1.0
+    step = max(1, round((end - start) * float(info.fps) / 8))
+    for i, image in enumerate(read(src, info, start=start, end=end, size=size)):
+        if i % step == 0 and (contrast := float(image.std())) > most:
+            best, most = image.copy(), contrast
+    if best is None:
+        raise MediaError("There is no picture to use as a thumbnail.")
+    Image.fromarray(best).save(out, quality=88)
+
+
 def contact_sheet(src: Path, info: MediaInfo, out: Path, times: list[float], columns: int = 5,
                   labels: list[str] | None = None) -> None:  # fmt: skip
     w = 320

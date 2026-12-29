@@ -124,7 +124,8 @@ export class VideoStats {
   }
 
   analytics(): VideoAnalytics {
-    const seconds = Math.ceil(this.duration);
+    // Fewer people see a last bit of a second than see the ones before it, which looks like a drop.
+    const seconds = Math.max(1, Math.round(this.duration));
     const seen = new Array<number>(seconds).fill(0);
     const plays = new Array<number>(seconds).fill(0);
     const replays = new Array<number>(seconds).fill(0);
