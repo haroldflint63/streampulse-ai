@@ -23,7 +23,7 @@ jobs:
         with: { python-version: "3.13" }
       - run: npm ci
       # The timeline files the Studio writes are read back by the official library.
-      - run: pip install -c services/media/constraints.txt opentimelineio
+      - run: pip install -c services/media/constraints.txt -e services/media
       - run: npm run lint
       - run: npm run typecheck
       - run: TEST_PYTHON="$(which python)" npx vitest run --coverage --coverage.reporter=text-summary
