@@ -3,6 +3,7 @@
 from fractions import Fraction
 from pathlib import Path
 
+import numpy as np
 import pytest
 from conftest import X264, Make, moving
 
@@ -42,12 +43,12 @@ def test_a_clean_film_passes(clean: Path, tmp_path: Path) -> None:
         ("black", "drawbox=c=black:t=fill:enable='between(t,3,3.99)'", "anull", 3, 4),
         ("freeze", "loop=loop=36:size=1:start=96,trim=duration=10", "anull", 4, 5.5),
         ("silence", "null", "volume=0:enable='between(t,5,7)'", 5, 7),
-        ("clipping", "null", "volume=40dB:enable='between(t,2,3)'", 2, 3),
+        ("clipping", "null", "volume=40dB:enable='between(t,2,3)',aformat=s16", 2, 3),
     ],
 )  # fmt: skip
 def test_finds_a_planted_defect(make: Make, tmp_path: Path, check: str, video: str, audio: str,
                                 start: float, end: float) -> None:  # fmt: skip
-    issues = found(film(make, f"{check}.mp4", video, audio), tmp_path)
+    issues = found(film(make, f"{check}{len(audio)}.mp4", video, audio), tmp_path)
     assert list(issues) == [check]
     assert len(issues[check]) == 1
     # An encoder keeps improving a still picture for a moment, so a freeze is noticed a little late.
@@ -127,3 +128,14 @@ def test_a_title_is_not_black_but_bars_are_noted(make: Make, tmp_path: Path) -> 
     assert "black" not in {i.check for i in report.issues}
     assert next(c for c in report.as_dict()["checks"] if c["id"] == "aspect")["status"] == "note"
     assert qc.bars(path, report.info) == pytest.approx((640, 260, 0, 50), abs=2)
+
+
+def test_a_loud_tone_is_not_clipping_but_a_smeared_flat_top_is() -> None:
+    t = np.arange(4800) / 48_000
+    tone = np.sin(2 * np.pi * 440 * t)
+    assert not qc.clipped(np.abs(tone * 0.98))
+    assert qc.clipped(np.abs(np.clip(tone * 6, -1, 1)))
+    # What a lossy encoder leaves of a flat top: lower, and with ripple.
+    ripple = 1 + 0.05 * np.sin(2 * np.pi * 9_000 * t)
+    assert qc.clipped(np.minimum(np.abs(np.clip(tone * 6, -1, 1) * 0.9 * ripple), 1))
+    assert not qc.clipped(np.abs(np.random.default_rng(1).normal(0, 0.2, 4800)).clip(0, 1))

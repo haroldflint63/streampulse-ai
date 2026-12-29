@@ -17,7 +17,9 @@ export const SPEC = ${JSON.stringify(JSON.parse(read('effects.json')), null, 2)}
 const target = fileURLToPath(new URL('src/shaders.generated.ts', root));
 if (process.argv.includes('--check')) {
   if (readFileSync(target, 'utf8') !== text) {
-    console.error('shaders.generated.ts is out of date. Run: npm -w @streampulse/effects run embed');
+    console.error(
+      'shaders.generated.ts is out of date. Run: npm -w @streampulse/effects run embed',
+    );
     process.exit(1);
   }
 } else writeFileSync(target, text);

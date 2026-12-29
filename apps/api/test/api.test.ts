@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import { simulateAudience } from '@streampulse/analytics';
+import { Aggregator, simulateAudience } from '@streampulse/analytics';
 import { MemoryBus } from '@streampulse/events';
 import type { AggregateMetrics, WsMessage } from '@streampulse/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -7,7 +7,6 @@ import WebSocket from 'ws';
 import { build, type Service } from '../src/app.js';
 import { readConfig } from '../src/config.js';
 import { MemoryStore, PostgresStore } from '../src/db/store.js';
-import { Aggregator } from '../src/services/aggregator.js';
 import { CircuitBreaker } from '../src/util/circuitBreaker.js';
 
 const config = readConfig({ DEMO_MODE: 'false', PORT: '0', HOST: '127.0.0.1' });

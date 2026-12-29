@@ -24,7 +24,7 @@ def crop_path(motion: dict[str, Any], cuts: list[float], start: float, end: floa
     rate = motion["rate"]
     a, b = int(start * rate), int(np.ceil(end * rate)) + 1
     local = [c - start for c in cuts if start < c < end]
-    centre = follow(motion["subject"][a:b], rate, local, share)
+    centre = follow(motion["columns"][a:b], rate, local, share)
     if not centre:
         return np.full(len(times), 0.5)
     # Hold the value until the next sample across a cut, so the crop never slides through one.

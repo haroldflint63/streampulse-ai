@@ -1,11 +1,3 @@
-import {
-  findDrops,
-  findSpikes,
-  type Moment,
-  percentile,
-  type VideoAnalytics,
-  VideoStats,
-} from '@streampulse/analytics';
 import type {
   AggregateMetrics,
   DropOffAlert,
@@ -13,6 +5,8 @@ import type {
   Movie,
   WatchEvent,
 } from '@streampulse/shared';
+import { findDrops, findSpikes, type Moment } from './engagement.js';
+import { percentile, type VideoAnalytics, VideoStats } from './session.js';
 
 const EPS_WINDOW_MS = 5_000;
 const KEEP_IDS_MS = 10 * 60_000;

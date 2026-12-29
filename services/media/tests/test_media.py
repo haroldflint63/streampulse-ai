@@ -166,12 +166,28 @@ def test_tracker_follows_and_admits_when_it_is_lost() -> None:
             assert box is not None and np.hypot(box[0] - x, box[1] - y) < 6
 
 
+def looking(*spots: tuple[float, int]) -> list[int]:
+    """Interest in narrow places: (position, weight)."""
+    out = [1] * vision.COLUMNS
+    for at, weight in spots:
+        out[int(at * vision.COLUMNS)] += weight
+    return out
+
+
 def test_crop_follows_smoothly_and_jumps_only_on_cuts() -> None:
-    subject = [[0.2, 0.5]] * 50 + [[0.8, 0.5]] * 50
-    path = vision.follow(subject, 10, [5.0], 0.3)
-    assert path[49] == pytest.approx(0.2, abs=0.01) and path[50] == pytest.approx(0.8, abs=0.01)
-    without = vision.follow(subject, 10, [], 0.3)
-    assert max(abs(np.diff(without))) < 0.05
+    seen = [looking((0.2, 900))] * 50 + [looking((0.8, 900))] * 50
+    path = vision.follow(seen, 10, [5.0], 0.3)
+    assert abs(path[49] - 0.2) < 0.15 and abs(path[50] - 0.8) < 0.15
+    without = vision.follow(seen, 10, [], 0.3)
+    assert max(abs(np.diff(without))) < 0.08  # no cut, so it has to travel
+
+
+def test_crop_chooses_a_subject_instead_of_the_gap_between_two() -> None:
+    path = vision.follow([looking((0.15, 500), (0.85, 400))] * 30, 10, [], 0.3)
+    assert all(abs(p - 0.15) < 0.16 for p in path)
+    # A subject that jitters does not make the camera shake.
+    shaky = [looking((0.5 + 0.04 * (i % 2), 900)) for i in range(40)]
+    assert np.ptp(vision.follow(shaky, 10, [], 0.3)) < 0.01
 
 
 # ---- timelines -----------------------------------------------------------------------------------------

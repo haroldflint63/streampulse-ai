@@ -483,9 +483,29 @@ def _sound(path: Path, report: Report, expect: Expect, step: Progress, cancelled
     _clipping(path, report, lambda p: step(0.5 + p * 0.5), cancelled)
 
 
+def clipped(y: np.ndarray[Any, Any]) -> bool:
+    """Whether a tenth of a second (absolute values, 0 to 1) has its top cut off.
+
+    Two signs. Runs of samples stuck at full scale, which lossless files show. And time spent near
+    the peak: lossy encoders smear the flat tops, but the wave still stays up there. Measured on a
+    loud film mix, clean audio spends under 4% of samples above 0.8 of its peak in 95% of windows;
+    clipped audio spends 12 to 80%.
+    """
+    top = float(y.max(initial=0))
+    if top < 0.8:
+        return False
+    runs = np.convolve(y >= 0.985, np.ones(5), "valid") == 5
+    if runs.sum() >= 40:
+        return True
+    if float((y > 0.8 * top).mean()) < 0.12:
+        return False
+    # A pure tone also stays near its peak. Rectified, it is all in even harmonics of one pitch, so
+    # compare it with the tone that fits: a sine has a mean of 2/pi of its peak, a square wave of 1.
+    return float(y.mean()) / top > 0.66
+
+
 def _clipping(path: Path, report: Report, step: Progress, cancelled: Any) -> None:
-    """Clipping is a flat top: several samples in a row stuck at the limit. A single loud sample is
-    fine, so counting peaks would raise false alarms."""
+    """Marks the tenths of a second where the sound is cut off."""
     import subprocess
 
     rate = 48_000
@@ -503,19 +523,11 @@ def _clipping(path: Path, report: Report, step: Progress, cancelled: Any) -> Non
     try:
         while raw := proc.stdout.read(window * channels * 4):
             x = np.frombuffer(raw[: len(raw) // (4 * channels) * 4 * channels], np.float32)
-            x = np.abs(x.reshape(-1, channels))
+            # AAC can hold samples above full scale. Players cut them off, so do that first.
+            x = np.minimum(np.abs(x.reshape(-1, channels)), 1.0)
             waveform.append(round(float(x.max(initial=0)), 3))
-            for c in range(channels):
-                y = x[:, c]
-                top = float(y.max(initial=0))
-                if top < 0.94:
-                    continue
-                flat = y > max(0.985 * top, 0.94)
-                # Runs of 4 or more. A pure loud tone makes shorter ones.
-                run = np.convolve(flat, np.ones(5), "valid")
-                if (run == 5).sum() >= 8:
-                    at.append(n / 10)
-                    break
+            if any(clipped(x[:, c]) for c in range(channels)):
+                at.append(n / 10)
             n += 1
             if n % 100 == 0:
                 if cancelled and cancelled():

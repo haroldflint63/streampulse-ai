@@ -1,11 +1,14 @@
 """Speech to text on this computer with faster-whisper. Optional: `pip install .[speech]`."""
 
 import os
+import subprocess
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .ff import Cancelled, MediaError, Progress
+import numpy as np
+
+from .ff import SAFE_INPUT, Cancelled, MediaError, Progress
 from .qc import Cue
 
 
@@ -29,10 +32,16 @@ def transcribe(path: Path, start: float = 0, end: float | None = None, progress:
     """Words with their times and how sure the model is."""
     if not available():
         raise MediaError("Captions need the speech extra: pip install '.[speech]'")
-    window = {} if end is None else {"clip_timestamps": [start, end]}
+    part = ["-ss", f"{start:.3f}", *([] if end is None else ["-t", f"{end - start:.3f}"])]
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-nostdin", *part, *SAFE_INPUT, "-i", str(path), "-map", "0:a:0",
+         "-ac", "1", "-ar", "16000", "-f", "f32le", "pipe:1"],
+        capture_output=True, check=False, timeout=600,
+    ).stdout  # fmt: skip
+    sound = np.frombuffer(raw[: len(raw) // 4 * 4], np.float32)
     segments, info = _model().transcribe(
-        str(path), word_timestamps=True, vad_filter=end is None, beam_size=5,
-        condition_on_previous_text=False, **window,
+        sound, word_timestamps=True, vad_filter=end is None, beam_size=5,
+        condition_on_previous_text=False,
     )  # fmt: skip
     words = []
     for s in segments:
@@ -42,7 +51,7 @@ def transcribe(path: Path, start: float = 0, end: float | None = None, progress:
         if s.no_speech_prob > 0.6 and s.avg_logprob < -0.8:
             continue
         words += [
-            {"text": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3),
+            {"text": w.word.strip(), "start": round(start + w.start, 3), "end": round(start + w.end, 3),
              "sure": round(w.probability, 3)}
             for w in s.words or []
         ]  # fmt: skip

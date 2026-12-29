@@ -81,7 +81,7 @@ def motion(
     size = (320, max(2, round(320 * info.height / info.width / 2) * 2))
     starts = [s["start"] for s in shots]
     level: list[float] = []
-    subject: list[tuple[float, float]] = []
+    subject: list[list[int]] = []
     by_shot: dict[int, list[CameraMove]] = {}
     before: Gray | None = None
     was = -1
@@ -102,45 +102,74 @@ def motion(
     return {
         "rate": 10,
         "level": [round(v, 4) for v in level],
-        "subject": [[round(x, 3), round(y, 3)] for x, y in subject],
+        "columns": subject,
         "camera": [describe(by_shot.get(s["index"], [])) for s in shots],
     }
 
 
-def interest(frame: Gray, before: Gray | None) -> tuple[float, float]:
-    """Where the eye is likely to go: detail and movement, with a mild pull to the centre."""
-    small = cv2.resize(frame, (80, 45), interpolation=cv2.INTER_AREA).astype(np.float32)
-    detail = np.abs(cv2.Laplacian(small, cv2.CV_32F))
-    weight = cv2.GaussianBlur(detail, (0, 0), 3)
+COLUMNS = 32
+
+
+def interest(frame: Gray, before: Gray | None) -> list[int]:
+    """How much there is to look at in each of 32 columns: detail and movement, with a mild pull to
+    the centre. The values add up to about 1000."""
+    small = cv2.resize(frame, (96, 54), interpolation=cv2.INTER_AREA).astype(np.float32)
+    weight = cv2.GaussianBlur(np.abs(cv2.Laplacian(small, cv2.CV_32F)), (0, 0), 2)
     if before is not None:
-        old = cv2.resize(before, (80, 45), interpolation=cv2.INTER_AREA).astype(np.float32)
-        weight = weight + 2 * cv2.GaussianBlur(np.abs(small - old), (0, 0), 3)
-    y, x = np.mgrid[0:45, 0:80].astype(np.float32)
-    pull = np.exp(-(((x - 39.5) / 48) ** 2) - ((y - 22) / 34) ** 2)
-    weight = (weight * pull) ** 2 + 1e-6
-    total = float(weight.sum())
-    return float((weight * x).sum() / total / 79), float((weight * y).sum() / total / 44)
+        old = cv2.resize(before, (96, 54), interpolation=cv2.INTER_AREA).astype(np.float32)
+        weight = weight + 2 * cv2.GaussianBlur(np.abs(small - old), (0, 0), 2)
+    # Squared, so one strong subject beats a wide area of faint texture.
+    columns = (weight**2).sum(0).reshape(COLUMNS, 3).sum(1) + 1e-6
+    x = (np.arange(COLUMNS) + 0.5) / COLUMNS - 0.5
+    columns = columns * np.exp(-((x / 0.7) ** 2))
+    return [round(v) for v in (columns / columns.sum() * 1000).tolist()]
 
 
-def follow(
-    subject: list[list[float]], rate: float, cuts: list[float], share: float, reach: float = 0.9
-) -> list[float]:
-    """Centre of a narrower picture that follows the subject: smooth inside a shot, free to jump on a
-    cut. `share` is the part of the width that stays visible."""
-    if not subject:
+def follow(columns: list[list[int]], rate: float, cuts: list[float], share: float) -> list[float]:
+    """Centre of a narrower picture that keeps the subject in view. `share` is the visible part of
+    the width.
+
+    For each shot it finds the path that shows the most, where every move costs something, by dynamic
+    programming. A centre of gravity would be simpler, but with two subjects it frames the gap
+    between them.
+    """
+    if not columns:
         return []
-    x = np.array([s[0] for s in subject])
-    out = np.empty_like(x)
-    edges = sorted({0, len(x), *(min(len(x), max(0, round(c * rate))) for c in cuts)})
-    for a, b in itertools.pairwise(edges):
-        part = x[a:b]
-        sigma = max(1.0, reach * rate)
-        t = np.arange(len(part))
-        w = np.exp(-0.5 * ((t[:, None] - t[None, :]) / sigma) ** 2)
-        smooth = (w @ part) / w.sum(1)
-        # A subject that hardly moves gets a camera that does not move at all.
-        out[a:b] = np.median(part) if np.ptp(smooth) < share * 0.25 else smooth
-    return [float(v) for v in np.clip(out, share / 2, 1 - share / 2)]
+    data = np.array(columns, np.float64) / 1000
+    places = np.linspace(share / 2, 1 - share / 2, 41)
+    total = np.concatenate([np.zeros((len(data), 1)), np.cumsum(data, 1)], 1)
+    inside = np.stack([_at(total, p + share / 2) - _at(total, p - share / 2) for p in places], 1)
+    distance = np.abs(places[:, None] - places[None, :])
+    move = 6.0 * distance  # the cost of crossing the whole width in one step
+    out = np.empty(len(data))
+    marks = sorted({0, len(data), *(min(len(data), max(0, round(c * rate))) for c in cuts)})
+    for a, b in itertools.pairwise(marks):
+        best = inside[a].copy()
+        came = np.zeros((b - a, len(places)), int)
+        for t in range(1, b - a):
+            options = best[None, :] - move
+            came[t] = options.argmax(1)
+            best = options.max(1) + inside[a + t]
+        at = int(best.argmax())
+        for t in range(b - a - 1, -1, -1):
+            out[a + t] = places[at]
+            at = came[t][at]
+        out[a:b] = _smooth(out[a:b], 0.5 * rate)
+    return [float(v) for v in out]
+
+
+def _at(total: NDArray[np.float64], x: float) -> NDArray[np.float64]:
+    k = min(COLUMNS - 1, max(0, int(x * COLUMNS)))
+    part = x * COLUMNS - k
+    out: NDArray[np.float64] = total[:, k] * (1 - part) + total[:, k + 1] * part
+    return out
+
+
+def _smooth(v: NDArray[np.float64], sigma: float) -> NDArray[np.float64]:
+    t = np.arange(len(v))
+    w = np.exp(-0.5 * ((t[:, None] - t[None, :]) / max(0.5, sigma)) ** 2)
+    out: NDArray[np.float64] = (w @ v) / w.sum(1)
+    return out
 
 
 class Tracker:

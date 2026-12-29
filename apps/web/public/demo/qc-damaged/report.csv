@@ -1,0 +1,21 @@
+﻿Severity,Check,Problem,Timecode,Frame,Length (s),Detail,What to do
+error,No frozen picture,Frozen picture,00:00:19:00,456,1.5,The same frame for 1.50 s.,Render this section again. Fine if it is a still or a title.
+error,Audio does not clip,Audio clips,00:00:36:00,864,1.1,"The top of the wave is cut off, which sounds like crackling.",Lower the level before the limiter and export again. It cannot be undone here.
+warning,No frozen picture,Frozen picture,00:00:09:08,224,0.458,The same frame for 0.46 s.,Render this section again. Fine if it is a still or a title.
+warning,No frozen picture,Frozen picture,00:00:10:11,251,0.5,The same frame for 0.50 s.,Render this section again. Fine if it is a still or a title.
+warning,No frozen picture,Frozen picture,00:00:10:23,263,0.917,The same frame for 0.92 s.,Render this section again. Fine if it is a still or a title.
+warning,No unexpected black frames,Black frames,00:00:11:09,273,0.583,0.58 s of black.,Fine if it is a fade. Otherwise a clip is missing from the timeline.
+warning,No unexpected black frames,Black frames,00:00:15:22,382,0.583,0.58 s of black.,Fine if it is a fade. Otherwise a clip is missing from the timeline.
+warning,No unexpected black frames,Black frames,00:00:17:12,420,0.75,0.75 s of black.,Fine if it is a fade. Otherwise a clip is missing from the timeline.
+warning,No unexpected black frames,Black frames,00:00:21:12,516,0.458,0.46 s of black.,Fine if it is a fade. Otherwise a clip is missing from the timeline.
+warning,No unexpected silence,Silence,00:00:24:00,576,2.003,2.00 s below -50 dB.,Fine if intended. Otherwise look for a muted or missing clip.
+warning,No unexpected black frames,Black frames,00:00:28:00,672,0.292,0.29 s of black.,Fine if it is a fade. Otherwise a clip is missing from the timeline.
+warning,No unexpected black frames,Black frames,00:00:29:00,696,0.5,0.50 s of black.,Fine if it is a fade. Otherwise a clip is missing from the timeline.
+warning,No unexpected black frames,Black frames,00:00:47:02,1130,0.417,0.42 s of black.,Fine if it is a fade. Otherwise a clip is missing from the timeline.
+warning,No frozen picture,Frozen picture,00:00:47:12,1140,0.958,The same frame for 0.96 s.,Render this section again. Fine if it is a still or a title.
+warning,No frozen picture,Frozen picture,00:00:48:11,1163,2.375,The same frame for 2.38 s.,Render this section again. Fine if it is a still or a title.
+warning,Sound and picture start and end together,Sound and picture have different lengths,00:00:51:22,1246,',The picture is 0.26 s longer.,"Trim the longer one, or look for a missing section."
+info,No unexpected black frames,Black frames,00:00:00:00,0,0.792,0.79 s of black at the edge of the film.,Fine if it is a fade. Otherwise a clip is missing from the timeline.
+info,"Pixels are square, with no black bars",Black bars,',',',The picture fills 854×364 of 854×480.,"Fine for a wide film. Otherwise crop the bars, so players can fit the picture."
+info,No unexpected silence,Silence,00:00:00:00,0,0.843,0.84 s below -50 dB at the edge of the film.,Fine if intended. Otherwise look for a muted or missing clip.
+info,No unexpected black frames,Black frames,00:00:50:20,1220,1.375,1.38 s of black at the edge of the film.,Fine if it is a fade. Otherwise a clip is missing from the timeline.

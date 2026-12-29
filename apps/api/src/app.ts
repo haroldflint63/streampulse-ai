@@ -1,6 +1,7 @@
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import { Aggregator } from '@streampulse/analytics';
 import { createEventBus, type EventBus } from '@streampulse/events';
 import type { EventOrigin } from '@streampulse/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -10,7 +11,6 @@ import { Simulator } from './demo/simulator.js';
 import { registerInsightsRoute } from './routes/insights.js';
 import { registerMoviesRoute } from './routes/movies.js';
 import { registerWatchEventsRoute } from './routes/watchEvents.js';
-import { Aggregator } from './services/aggregator.js';
 import { generateInsight } from './services/groq.js';
 import { fetchMovies } from './services/tmdb.js';
 import { log } from './util/logger.js';

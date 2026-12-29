@@ -6,7 +6,8 @@ in vec2 at;
 out vec2 uv;
 uniform float flip;
 void main() { uv = at * 0.5 + 0.5; gl_Position = vec4(at.x, flip > 0.5 ? -at.y : at.y, 0.0, 1.0); }`;
-const HEAD = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler3D;\n';
+const HEAD =
+  '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler3D;\n';
 
 export interface Placement {
   crop: [number, number, number, number];
@@ -109,9 +110,14 @@ export class FrameRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT);
     layers.forEach((layer, i) => {
       const done = this.layer(layer, i, frame, seconds);
-      this.pass('over', spare, { below: base.texture, above: done.texture }, {
-        opacity: layer.opacity ?? 1,
-      });
+      this.pass(
+        'over',
+        spare,
+        { below: base.texture, above: done.texture },
+        {
+          opacity: layer.opacity ?? 1,
+        },
+      );
       [base, spare] = [spare, base];
     });
     this.pass('copy', null, { source: base.texture }, {});
@@ -140,24 +146,35 @@ export class FrameRenderer {
     const p = { ...CENTERED, ...layer.placement };
     const [a, b, c, d] = this.targets as [Target, Target, Target, Target];
     const pixel = [1 / this.width, 1 / this.height];
-    this.pass('place', a, { source: this.upload(index, layer.image) }, {
-      source_size: [layer.width, layer.height],
-      frame_size: [this.width, this.height],
-      crop: p.crop,
-      position: p.position,
-      scale: p.scale,
-      angle: p.angle,
-      cover: p.cover ? 1 : 0,
-    });
+    this.pass(
+      'place',
+      a,
+      { source: this.upload(index, layer.image) },
+      {
+        source_size: [layer.width, layer.height],
+        frame_size: [this.width, this.height],
+        crop: p.crop,
+        position: p.position,
+        scale: p.scale,
+        angle: p.angle,
+        cover: p.cover ? 1 : 0,
+      },
+    );
     const lut = this.luts.get(fx.lut ?? '');
-    this.pass('grade', b, { source: a.texture }, {
-      lut_size: lut?.size ?? 2,
-      lut_amount: lut ? fx.lut_amount : 0,
-      key_color: fx.key_color ?? [0, 1, 0],
-      ...pick(fx, ['key_on', 'key_tolerance', 'key_softness', 'key_spill', 'key_view']),
-      ...pick(fx, ['exposure', 'contrast', 'saturation', 'temperature', 'lift', 'gamma']),
-      ...pick(fx, ['gain_r', 'gain_g', 'gain_b']),
-    }, lut?.texture);
+    this.pass(
+      'grade',
+      b,
+      { source: a.texture },
+      {
+        lut_size: lut?.size ?? 2,
+        lut_amount: lut ? fx.lut_amount : 0,
+        key_color: fx.key_color ?? [0, 1, 0],
+        ...pick(fx, ['key_on', 'key_tolerance', 'key_softness', 'key_spill', 'key_view']),
+        ...pick(fx, ['exposure', 'contrast', 'saturation', 'temperature', 'lift', 'gamma']),
+        ...pick(fx, ['gain_r', 'gain_g', 'gain_b']),
+      },
+      lut?.texture,
+    );
     // Sizes are given at 1080p, so a small preview looks like the full render.
     const unit = this.height / 1080;
     let picture = b;
@@ -173,14 +190,27 @@ export class FrameRenderer {
       this.pass('blur', d, { source: c.texture }, { direction: [pixel[0]!, 0], sigma });
       this.pass('blur', c, { source: d.texture }, { direction: [0, pixel[1]!], sigma });
     }
-    const finishing = pick(fx, ['bloom', 'sharpen', 'edges', 'vignette', 'grain', 'embers', 'hologram']);
+    const finishing = pick(fx, [
+      'bloom',
+      'sharpen',
+      'edges',
+      'vignette',
+      'grain',
+      'embers',
+      'hologram',
+    ]);
     if (Object.values(finishing).some((v) => v > 0)) {
-      this.pass('finish', free, { source: b.texture, glow: c.texture }, {
-        ...finishing,
-        pixel,
-        frame,
-        seconds,
-      });
+      this.pass(
+        'finish',
+        free,
+        { source: b.texture, glow: c.texture },
+        {
+          ...finishing,
+          pixel,
+          frame,
+          seconds,
+        },
+      );
       [picture, free] = [free, picture];
     }
     return picture;

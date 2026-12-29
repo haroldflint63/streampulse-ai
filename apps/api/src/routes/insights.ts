@@ -1,7 +1,7 @@
+import { type Aggregator, report } from '@streampulse/analytics';
 import type { EventOrigin } from '@streampulse/shared';
 import type { FastifyInstance } from 'fastify';
 import type { EventStore } from '../db/store.js';
-import { type Aggregator, report } from '../services/aggregator.js';
 import { generateInsight } from '../services/groq.js';
 
 export function registerInsightsRoute(
