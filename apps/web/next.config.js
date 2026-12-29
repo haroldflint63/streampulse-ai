@@ -1,5 +1,11 @@
 /** @type {import('next').NextConfig} */
 const path = require('node:path');
+// Settings for the whole repository are in one .env at its root. Real environment variables win.
+try {
+  process.loadEnvFile(path.join(__dirname, '../../.env'));
+} catch {
+  // There is no such file on Vercel, in Docker or in CI.
+}
 const nextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: path.join(__dirname, '../../'),

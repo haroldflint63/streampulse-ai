@@ -51,9 +51,21 @@ export async function embed(
   }
 }
 
+/**
+ * Vectors that can be compared with each other. If the model fails for one text, all of them use the
+ * word-based vectors, because the two kinds have different sizes and meanings.
+ */
+export async function embedAll(texts: string[]): Promise<number[][]> {
+  const all = await Promise.all(texts.map(embed));
+  return all.every((e) => e.source === 'cohere')
+    ? all.map((e) => e.vector)
+    : texts.map(pseudoEmbed);
+}
+
 /** Cosine similarity for two equal-length vectors. */
 export function cosine(a: number[], b: number[]): number {
-  const len = Math.min(a.length, b.length);
+  if (a.length !== b.length) throw new Error('vectors of different sizes cannot be compared');
+  const len = a.length;
   let dot = 0,
     na = 0,
     nb = 0;

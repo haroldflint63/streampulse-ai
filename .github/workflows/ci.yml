@@ -26,8 +26,8 @@ jobs:
       - run: pip install -c services/media/constraints.txt opentimelineio
       - run: npm run lint
       - run: npm run typecheck
-      - run: npx vitest run --coverage --coverage.reporter=text-summary
-        env: { TEST_REDIS_URL: "redis://localhost:6379/1", TEST_PYTHON: python }
+      - run: TEST_PYTHON="$(which python)" npx vitest run --coverage --coverage.reporter=text-summary
+        env: { TEST_REDIS_URL: "redis://localhost:6379/1" }
       - run: npm run build:api
       - uses: grafana/setup-k6-action@v1
       - name: Load test, 100 viewers

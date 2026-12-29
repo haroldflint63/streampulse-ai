@@ -1,17 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { cosine, embed } from '../services/cohere.js';
+import { cosine, embedAll } from '../services/cohere.js';
 import { fetchMovies } from '../services/tmdb.js';
-
-/** Cache embeddings per process lifetime — descriptions don't change. */
-const embedCache = new Map<string, number[]>();
-
-async function getEmbedding(id: string, text: string): Promise<number[]> {
-  const cached = embedCache.get(id);
-  if (cached) return cached;
-  const { vector } = await embed(text);
-  embedCache.set(id, vector);
-  return vector;
-}
 
 export function registerMoviesRoute(app: FastifyInstance): void {
   app.get('/movies', async () => {
@@ -41,22 +30,11 @@ export function registerMoviesRoute(app: FastifyInstance): void {
       reply.code(404);
       return { error: 'not found' };
     }
-    const seedVec = await getEmbedding(
-      seed.id,
-      `${seed.title}. ${seed.description}. tags: ${seed.tags.join(', ')}`,
+    const others = movies.filter((m) => m.id !== seed.id);
+    const [seedVec, ...vectors] = await embedAll(
+      [seed, ...others].map((m) => `${m.title}. ${m.description}. tags: ${m.tags.join(', ')}`),
     );
-
-    const scored = await Promise.all(
-      movies
-        .filter((m) => m.id !== seed.id)
-        .map(async (m) => {
-          const v = await getEmbedding(
-            m.id,
-            `${m.title}. ${m.description}. tags: ${m.tags.join(', ')}`,
-          );
-          return { movie: m, score: cosine(seedVec, v) };
-        }),
-    );
+    const scored = others.map((movie, i) => ({ movie, score: cosine(seedVec!, vectors[i]!) }));
     scored.sort((a, b) => b.score - a.score);
     return { similar: scored.slice(0, 6).map((s) => ({ ...s.movie, _score: s.score })) };
   });

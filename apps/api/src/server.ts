@@ -1,7 +1,10 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import { build } from './app.js';
 import { readConfig } from './config.js';
 import { log } from './util/logger.js';
+
+// Started by npm the working folder is apps/api, and the settings are at the root of the repository.
+dotenv.config({ path: ['.env', '../../.env'], quiet: true });
 
 async function main(): Promise<void> {
   const config = readConfig();

@@ -211,3 +211,12 @@ def test_requests_are_traced_by_route(site: Site, monkeypatch: pytest.MonkeyPatc
     (seen,) = kept.get_finished_spans()
     assert seen.name == "GET /jobs/{job_id}"
     assert seen.attributes and seen.attributes["http.response.status_code"] == 404
+
+
+def test_only_the_documentation_may_load_scripts(site: Site) -> None:
+    policy = {
+        path: site.http.get(path).headers["content-security-policy"]
+        for path in ("/docs", "/health")
+    }
+    assert "script-src https://cdn.jsdelivr.net" in policy["/docs"]
+    assert policy["/health"] == "default-src 'none'; frame-ancestors 'none'"

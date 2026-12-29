@@ -68,18 +68,19 @@ test('a Studio render holds every frame, in order', async ({ page }, info) => {
 test('the render farm runs a job', async ({ page }, info) => {
   await page.goto('/render-farm');
   // The same work on the same file is never done twice, so this needs a file of its own.
-  const fresh = info.outputPath('fresh.mp4');
-  const mark = `comment=${Date.now()}`;
+  const name = `fresh-${Date.now()}.mp4`;
+  const fresh = info.outputPath(name);
+  const mark = `comment=${name}`;
   execFileSync('ffmpeg', ['-v', 'error', '-i', clip, '-c', 'copy', '-metadata', mark, fresh]);
   await page.locator(upload).setInputFiles(fresh);
   await expect(
-    page.getByLabel('Video', { exact: true }).locator('option', { hasText: 'fresh.mp4' }),
+    page.getByLabel('Video', { exact: true }).locator('option', { hasText: name }),
   ).toHaveCount(1, { timeout: 30_000 });
   const add = page.getByRole('button', { name: /^Add/ });
   await expect(add).toBeEnabled({ timeout: 30_000 });
   const finished = page.getByText('Finished', { exact: true }).locator('..');
   const before = Number((await finished.innerText()).match(/\d+/)?.[0]);
-  await page.getByLabel('Video', { exact: true }).selectOption({ label: 'fresh.mp4' });
+  await page.getByLabel('Video', { exact: true }).selectOption({ label: name });
   await add.click();
   await expect
     .poll(async () => Number((await finished.innerText()).match(/\d+/)?.[0]), { timeout: 40_000 })

@@ -37,6 +37,12 @@ CONTAINERS = {
     "aac", "exr_pipe", "png_pipe", "jpeg_pipe",
 }  # fmt: skip
 
+CDN = "https://cdn.jsdelivr.net 'unsafe-inline'"
+DOCS_POLICY = (
+    f"default-src 'none'; script-src {CDN}; style-src {CDN}; connect-src 'self'; "
+    "img-src data: https://fastapi.tiangolo.com; frame-ancestors 'none'"
+)
+
 
 class NewJob(BaseModel):
     op: str = Field(max_length=40)
@@ -131,7 +137,7 @@ def create(settings: Settings | None = None) -> FastAPI:
         yield
         store.engine.dispose()
 
-    app = FastAPI(title="StreamPulse media service", version="0.1.0", lifespan=life)
+    app = FastAPI(title="StreamPulse media service", version="0.1.0", lifespan=life, redoc_url=None)
     app.state.service = service
     app.add_middleware(
         CORSMiddleware, allow_origins=[o.strip() for o in s.web_origin.split(",")],
@@ -183,7 +189,12 @@ def create(settings: Settings | None = None) -> FastAPI:
     ) -> Response:
         response = await call(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        # Uploads may not run anything. The documentation page holds no uploads and needs its scripts.
+        response.headers["Content-Security-Policy"] = (
+            DOCS_POLICY
+            if request.url.path == "/docs"
+            else "default-src 'none'; frame-ancestors 'none'"
+        )
         response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
         return response
 

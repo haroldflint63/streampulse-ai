@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { rateFrom } from '../lib/studio/files';
@@ -189,7 +188,7 @@ describe('OpenTimelineIO', () => {
     expect(() => fromOtio('{"OTIO_SCHEMA":"Clip.1"}', [])).toThrow(/timeline/);
   });
   const python = process.env.TEST_PYTHON ?? '';
-  it.skipIf(!existsSync(python))('is read and written the same by the official library', () => {
+  it.skipIf(!python)('is read and written the same by the official library', () => {
     const p = project();
     const service = path.resolve(__dirname, '../../../services/media');
     const code = `
