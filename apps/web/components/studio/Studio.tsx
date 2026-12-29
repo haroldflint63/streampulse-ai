@@ -178,7 +178,8 @@ export function Studio() {
       history.current = new History(p);
       try {
         const family = getComputedStyle(document.body).fontFamily;
-        await Promise.all([
+        // A font that is missing here, such as Arial on Linux, must not stop the editor.
+        await Promise.allSettled([
           document.fonts.load(`600 40px ${family}`),
           document.fonts.load(`400 40px ${family}`),
         ]);
