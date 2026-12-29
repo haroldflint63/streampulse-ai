@@ -1,0 +1,60 @@
+{
+  "measuredAt": "2026-12-29T07:22:11.902178+00:00",
+  "machine": {
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGb": 8,
+    "os": "Darwin 27.2.0",
+    "ffmpeg": "8.1",
+    "python": "3.13.0"
+  },
+  "seed": 202,
+  "films": 12,
+  "joins": 156,
+  "found": 149,
+  "falseAlarms": 0,
+  "missed": 7,
+  "precision": 1.0,
+  "recall": 0.955,
+  "f1": 0.977,
+  "cuts": {
+    "planted": 121,
+    "found": 114
+  },
+  "fades": {
+    "planted": 35,
+    "found": 35
+  },
+  "cutsOnTheExactFrame": 1.0,
+  "tolerance": "2 frames for a cut, 12 for a gradual change",
+  "trailer": {
+    "found": 12,
+    "falseAlarms": 0,
+    "missed": 6,
+    "precision": 1.0,
+    "recall": 0.667,
+    "f1": 0.8,
+    "kinds": {
+      "flash": {
+        "labelled": 1,
+        "found": 0
+      },
+      "fade": {
+        "labelled": 8,
+        "found": 8
+      },
+      "cut": {
+        "labelled": 5,
+        "found": 4
+      },
+      "quick cut": {
+        "labelled": 2,
+        "found": 0
+      },
+      "dissolve": {
+        "labelled": 2,
+        "found": 0
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ const PAGES = [
   '/copilot',
   '/architecture',
   '/demo',
+  '/benchmarks',
 ];
 
 for (const width of [1440, 390]) {

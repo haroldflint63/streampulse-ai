@@ -44,7 +44,8 @@ def detect(path: Path, info: MediaInfo, progress: Progress | None = None) -> lis
     for n, frame in enumerate(read(path, info, size=size, fps=rate), start=1):
         found = detector.process_frame(FrameTimecode(n - 1, fps), frame[:, :, ::-1])
         cuts.update(getattr(c, "frame_num", c) for c in found)
-        light.append(float(np.percentile(frame, 90)))
+        # So high that a small title on black counts as a picture, not as part of the fade.
+        light.append(float(np.percentile(frame, 99.7)))
         if progress and n % 25 == 0:
             progress(n / total)
     cuts.update(getattr(c, "frame_num", c) for c in detector.post_process(FrameTimecode(n, fps)))

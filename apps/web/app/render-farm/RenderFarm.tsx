@@ -275,7 +275,7 @@ function Farm({
         <Stat label="Recovered" value={frame.recovered} note="Taken over from a lost worker" />
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Panel title="Workers" flush>
             {frame.workers.length === 0 ? (
               <Empty title="No workers are running">

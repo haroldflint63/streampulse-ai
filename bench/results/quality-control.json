@@ -1,0 +1,159 @@
+{
+  "measuredAt": "2026-12-29T07:21:45.280669+00:00",
+  "machine": {
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGb": 8,
+    "os": "Darwin 27.2.0",
+    "ffmpeg": "8.1",
+    "python": "3.13.0"
+  },
+  "seed": 202,
+  "films": 132,
+  "clean": 44,
+  "cleanPassed": 44,
+  "consequencesReported": 22,
+  "found": 83,
+  "falseAlarms": 1,
+  "missed": 5,
+  "precision": 0.988,
+  "recall": 0.943,
+  "f1": 0.965,
+  "checks": {
+    "audio_track": {
+      "found": 8,
+      "falseAlarms": 0,
+      "missed": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "black": {
+      "found": 8,
+      "falseAlarms": 0,
+      "missed": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "clipping": {
+      "found": 4,
+      "falseAlarms": 1,
+      "missed": 4,
+      "precision": 0.8,
+      "recall": 0.5,
+      "f1": 0.615
+    },
+    "compression": {
+      "found": 7,
+      "falseAlarms": 0,
+      "missed": 1,
+      "precision": 1.0,
+      "recall": 0.875,
+      "f1": 0.933
+    },
+    "decode": {
+      "found": 8,
+      "falseAlarms": 0,
+      "missed": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "frame_rate": {
+      "found": 8,
+      "falseAlarms": 0,
+      "missed": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "freeze": {
+      "found": 8,
+      "falseAlarms": 0,
+      "missed": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "resolution": {
+      "found": 8,
+      "falseAlarms": 0,
+      "missed": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "silence": {
+      "found": 8,
+      "falseAlarms": 0,
+      "missed": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "sync": {
+      "found": 8,
+      "falseAlarms": 0,
+      "missed": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "timestamps": {
+      "found": 8,
+      "falseAlarms": 0,
+      "missed": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "mistakes": [
+    {
+      "film": 26,
+      "planted": [
+        "compression"
+      ],
+      "reported": []
+    },
+    {
+      "film": 38,
+      "planted": [
+        "clipping"
+      ],
+      "reported": []
+    },
+    {
+      "film": 88,
+      "planted": [
+        "clipping"
+      ],
+      "reported": []
+    },
+    {
+      "film": 104,
+      "planted": [
+        "clipping"
+      ],
+      "reported": []
+    },
+    {
+      "film": 121,
+      "planted": [
+        "clipping"
+      ],
+      "reported": []
+    },
+    {
+      "film": 127,
+      "planted": [
+        "decode"
+      ],
+      "reported": [
+        "clipping",
+        "decode"
+      ]
+    }
+  ]
+}

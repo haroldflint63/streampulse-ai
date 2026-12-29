@@ -139,3 +139,18 @@ def test_a_loud_tone_is_not_clipping_but_a_smeared_flat_top_is() -> None:
     ripple = 1 + 0.05 * np.sin(2 * np.pi * 9_000 * t)
     assert qc.clipped(np.minimum(np.abs(np.clip(tone * 6, -1, 1) * 0.9 * ripple), 1))
     assert not qc.clipped(np.abs(np.random.default_rng(1).normal(0, 0.2, 4800)).clip(0, 1))
+
+
+def test_clipping_is_still_found_after_the_sound_was_turned_down() -> None:
+    t = np.arange(4800) / 48_000
+    flat = np.abs(np.clip(np.sin(2 * np.pi * 440 * t) * 6, -1, 1)) * 0.5
+    overshoot = flat.copy()
+    overshoot[::400] = 0.9  # a few samples far above the top, as an encoder leaves
+    assert qc.clipped(flat) and qc.clipped(overshoot)
+
+
+def test_a_smooth_picture_is_not_called_blocky(make: Make, tmp_path: Path) -> None:
+    smooth = make("smooth.mp4", "-f", "lavfi", "-i",
+                  "gradients=s=640x360:r=24:speed=0.05:c0=#803020:c1=#3080b0:n=2:seed=3,trim=duration=4",
+                  *X264)  # fmt: skip
+    assert "compression" not in found(smooth, tmp_path, qc.Expect(audio=False))

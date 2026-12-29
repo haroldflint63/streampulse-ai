@@ -16,6 +16,7 @@ import numpy as np
 
 from . import ff
 from .ff import SAFE_INPUT, Cancelled, MediaError, MediaInfo, Progress
+from .frames import read
 from .timecode import frame_at, to_timecode
 
 WEIGHT = {"error": 15, "warning": 5, "info": 0}
@@ -371,11 +372,13 @@ def _picture(path: Path, folder: Path, report: Report, step: Progress, cancelled
     if lit.sum() >= 5 and np.isfinite(blocks[lit]).any():
         typical = float(np.nanmedian(blocks[lit]))
         report.measured["blockiness"] = round(typical, 2)
-        if typical > BLOCKY:
+        # On a smooth picture even an edge that nobody can see is many times the normal detail.
+        step_size = _block_edges(path, info) if typical > BLOCKY else 0.0
+        if step_size > SEEN:
             report.issues.append(
                 Issue("compression", "warning", "Visible compression blocks",
-                      f"Block edges are {typical:.1f} times as strong as normal detail. "
-                      f"Above {BLOCKY:g} they can usually be seen.",
+                      f"Block edges are {typical:.1f} times as strong as normal detail "
+                      f"and {step_size:.1f} brightness levels high, enough to see.",
                       "Export again with a higher bitrate or a lower CRF.", value=round(typical, 2))
             )  # fmt: skip
     else:
@@ -393,7 +396,24 @@ def _picture(path: Path, folder: Path, report: Report, step: Progress, cancelled
         )  # fmt: skip
 
 
-BLOCKY = 4.0
+BLOCKY = 4.0  # how many times stronger than normal detail
+SEEN = 0.35  # and how many brightness levels, of 255
+
+
+def _block_edges(path: Path, info: MediaInfo) -> float:
+    """How far the brightness jumps at the borders of 8-pixel blocks, beyond the jumps beside them."""
+    out = []
+    every = max(1, round(info.duration / 40))
+    for frame in read(path, info, fps=Fraction(1, every) if every > 1 else Fraction(2)):
+        light = frame.astype(np.float32) @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+        if light.mean() < 30:
+            continue
+        jumps = []
+        for d in (np.abs(np.diff(light, axis=1)).mean(0), np.abs(np.diff(light, axis=0)).mean(1)):
+            at, left, right = d[7:-1:8], d[6:-2:8], d[8::8]
+            jumps.append(at.mean() - (left.mean() + right.mean()) / 2)
+        out.append(sum(jumps) / 2)
+    return float(np.median(out)) if out else 0.0
 
 
 def _black(rows: list[dict[str, float]], depth: int, width: float) -> list[tuple[float, float]]:
@@ -491,9 +511,11 @@ def clipped(y: np.ndarray[Any, Any]) -> bool:
     loud film mix, clean audio spends under 4% of samples above 0.8 of its peak in 95% of windows;
     clipped audio spends 12 to 80%.
     """
-    top = float(y.max(initial=0))
-    if top < 0.8:
+    # Clipped sound that was turned down later still has its flat top, so this only skips quiet parts.
+    if y.max(initial=0) < 0.3:
         return False
+    # Not the highest sample: an encoder leaves a few far above the flat top.
+    top = float(np.percentile(y, 99))
     runs = np.convolve(y >= 0.985, np.ones(5), "valid") == 5
     if runs.sum() >= 40:
         return True

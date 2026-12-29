@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import pytest
+from conftest import Make
 
 from streampulse_media.files import Files, sha256
 from streampulse_media.jobs import Queue, QueueFull
@@ -170,9 +171,13 @@ def wait(queue: Queue, job_id: str, test: object, limit: float = 40) -> dict:
     raise AssertionError(f"still {queue.get(job_id)}")
 
 
-def test_kill_a_worker_and_another_finishes_the_job(settings: Settings, clean: Path) -> None:
+def test_kill_a_worker_and_another_finishes_the_job(
+    settings: Settings, make: Make, clean: Path
+) -> None:
     queue = Queue(settings.redis_url, settings.prefix, 2)
-    asset = add(settings, clean)
+    # Long enough that even a fast machine is still busy when the plug is pulled.
+    long = make("long.mp4", "-stream_loop", "9", "-i", str(clean), "-c", "copy")
+    asset = add(settings, long)
     # Burning in timecode goes frame by frame, so there is time to pull the plug.
     job, _ = queue.submit("timecode", {"asset": asset, "first": 0})
     first = start(settings, "first")
@@ -193,7 +198,7 @@ def test_kill_a_worker_and_another_finishes_the_job(settings: Settings, clean: P
     out = Files(settings.media_dir).output(done["key"])
     from streampulse_media import ff
 
-    assert ff.probe(out / "video.mp4").frames == ff.probe(clean).frames
+    assert ff.probe(out / "video.mp4").frames == ff.probe(long).frames
     assert queue.farm()["recovered"] == 1
     said = " ".join(x["text"] for x in queue.farm()["logs"])
     assert "first stopped during" in said

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { buildSync } from 'esbuild';
@@ -19,6 +19,17 @@ const bundle = buildSync({
   globalName: 'fx',
   write: false,
 }).outputFiles[0]!.text;
+
+const seen: Record<string, { mean: number; max: number }> = {};
+// `WRITE_RESULTS=1 npx playwright test parity` keeps the numbers for the benchmarks page.
+test.afterAll(async ({ browser }) => {
+  if (!process.env.WRITE_RESULTS || Object.keys(seen).length !== cases.length) return;
+  const result = { measuredAt: new Date().toISOString(), chrome: browser.version(), cases: seen };
+  writeFileSync(
+    path.join(__dirname, '../../../bench/results/parity.json'),
+    `${JSON.stringify(result, null, 2)}\n`,
+  );
+});
 
 for (const c of cases) {
   test(`the browser draws "${c.name}" like the media service`, async ({ page }) => {
@@ -56,6 +67,7 @@ for (const c of cases) {
       },
       { c, lut, source: png('source'), want: png(c.name) },
     );
+    seen[c.name] = { mean: +off.mean.toFixed(4), max: off.max };
     console.log(`${c.name}: mean ${off.mean.toFixed(3)}, p99 ${off.p99}, max ${off.max} of 255`);
     expect(off.mean).toBeLessThan(1);
     expect(off.p99).toBeLessThanOrEqual(6);
