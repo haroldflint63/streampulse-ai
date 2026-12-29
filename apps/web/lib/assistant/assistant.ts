@@ -102,11 +102,14 @@ export async function answer(
         },
       );
     }
-  } catch {
+  } catch (e) {
+    console.warn('assistant:', e instanceof Error ? e.message : e);
     return answerByRules(
       film,
       question,
-      'The AI did not answer, so this comes straight from the data.',
+      e instanceof Error && /quota/i.test(e.message)
+        ? 'The free AI quota for today is used up, so this comes straight from the data.'
+        : 'The AI did not answer, so this comes straight from the data.',
     );
   }
   const note =

@@ -1,7 +1,8 @@
 'use client';
 import type { LiveStream, ViralExplanation } from '@streampulse/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Button } from '../ui';
 import { ViralBadge } from './ViralBadge';
 
 interface Props {
@@ -13,39 +14,32 @@ export function WhyTrending({ stream }: Props) {
   const [loading, setLoading] = useState(false);
   const current = explain?.streamId === stream?.id ? explain : null;
 
-  // Asked once for each stream, not for each change of its score.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: see above
-  useEffect(() => {
+  // On request only: the free AI quota is small, and the reasons below are already complete.
+  const ask = async () => {
     if (!stream) return;
-    let on = true;
     setLoading(true);
-    const ctrl = new AbortController();
-    fetch('/api/explain', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        id: stream.id,
-        channel: stream.channel,
-        title: stream.title,
-        category: stream.category,
-        platform: stream.platform,
-        viralScore: stream.viralScore,
-        signals: stream.signals,
-        reasons: stream.reasons,
-      }),
-      signal: ctrl.signal,
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: ViralExplanation | null) => {
-        if (on && data) setExplain(data);
-      })
-      .catch(() => {})
-      .finally(() => on && setLoading(false));
-    return () => {
-      on = false;
-      ctrl.abort();
-    };
-  }, [stream?.id]);
+    const { id, channel, title, category, platform, viralScore, signals, reasons } = stream;
+    try {
+      const res = await fetch('/api/explain', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id,
+          channel,
+          title,
+          category,
+          platform,
+          viralScore,
+          signals,
+          reasons,
+        }),
+      });
+      if (res.ok) setExplain((await res.json()) as ViralExplanation);
+    } catch {
+      // The reasons stay on screen.
+    }
+    setLoading(false);
+  };
 
   if (!stream) {
     return (
@@ -72,16 +66,14 @@ export function WhyTrending({ stream }: Props) {
         <div>
           <AnimatePresence mode="wait">
             <motion.p
-              key={current?.narrative ?? 'loading'}
+              key={current?.narrative ?? stream.id}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               className="text-sm leading-relaxed text-ink/90"
             >
-              {loading && !current
-                ? 'Reading the signals…'
-                : (current?.narrative ?? 'The signals behind the score are listed below.')}
+              {current?.narrative ?? 'These signals moved its score most.'}
             </motion.p>
           </AnimatePresence>
 
@@ -101,16 +93,17 @@ export function WhyTrending({ stream }: Props) {
           </ul>
 
           <div className="mt-3 flex items-center gap-2">
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                current?.source === 'groq' ? 'bg-good/15 text-good' : 'bg-ink3/20 text-ink2'
-              }`}
-            >
-              {current?.source === 'groq' ? 'Written by AI' : 'Fixed rules'}
-            </span>
-            <span className="text-[11px] text-ink3">
-              Updated {new Date(current?.generatedAt ?? Date.now()).toLocaleTimeString()}
-            </span>
+            {current ? (
+              <span className="text-xs text-ink2">
+                {current.source === 'groq'
+                  ? 'Worded by AI, numbers checked'
+                  : 'Worded by fixed rules'}
+              </span>
+            ) : (
+              <Button small disabled={loading} onClick={() => void ask()}>
+                {loading ? 'Writing' : 'Explain in words'}
+              </Button>
+            )}
           </div>
         </div>
 

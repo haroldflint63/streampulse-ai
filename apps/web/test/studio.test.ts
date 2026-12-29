@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { rateFrom } from '../lib/studio/files';
 import { fromOtio, toOtio } from '../lib/studio/otio';
 import {
   addClip,
@@ -21,6 +22,7 @@ import {
   splitClip,
   trimClip,
 } from '../lib/studio/project';
+import { chroma, histogram } from '../lib/studio/scopes';
 import { fromTimecode, nearestRate, RATES, toTimecode } from '../lib/studio/timecode';
 
 const film: Media = {
@@ -208,5 +210,33 @@ print(json.dumps({"project": p.model_dump(mode="json"), "lost": lost,
     expect(out.lost).toEqual([]);
     expect(parseProject(out.project)).toEqual(p);
     expect(fromOtio(out.otio, [film]).project).toEqual(p);
+  });
+});
+
+describe('measuring a local file', () => {
+  const at = (rate: number, n = 40) => Array.from({ length: n }, (_, i) => i / rate);
+  it('names the standard rate, also when the browser skipped frames', () => {
+    expect(rateFrom(at(30000 / 1001))).toEqual({ fps: { num: 30000, den: 1001 }, uneven: false });
+    const skipped = at(24, 60).filter((_, i) => i % 7 !== 3);
+    expect(rateFrom(skipped)).toEqual({ fps: { num: 24, den: 1 }, uneven: false });
+  });
+  it('says when frames are not evenly spaced', () => {
+    let t = 0;
+    const phone = Array.from({ length: 40 }, (_, i) => (t += i % 3 ? 0.033 : 0.052));
+    expect(rateFrom(phone)?.uneven).toBe(true);
+    expect(rateFrom([0, 0.04])).toBeNull();
+  });
+});
+
+describe('scopes', () => {
+  it('puts gray in the middle and red up and left', () => {
+    expect(chroma(128, 128, 128).map((v) => Math.abs(v) < 1e-9)).toEqual([true, true]);
+    const [u, v] = chroma(255, 0, 0);
+    expect(u).toBeLessThan(0);
+    expect(v).toBeCloseTo(0.5, 2);
+  });
+  it('counts every pixel once in each channel', () => {
+    const h = histogram(new Uint8ClampedArray([255, 0, 10, 255, 255, 5, 10, 255]));
+    expect([h[0][255], h[1][0], h[1][5], h[2][10]]).toEqual([2, 1, 1, 2]);
   });
 });

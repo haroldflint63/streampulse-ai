@@ -3,7 +3,7 @@ import { CATALOG } from '@streampulse/shared';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { API_BASE } from '../../../lib/api';
-import { answer } from '../../../lib/assistant/assistant';
+import { type Answer, answer } from '../../../lib/assistant/assistant';
 import { type Film, sampleFilm } from '../../../lib/assistant/facts';
 import { groq, groqReady } from '../../../lib/assistant/groq';
 import { allowed } from '../../../lib/assistant/limit';
@@ -33,6 +33,9 @@ async function real(id: string): Promise<{ name: string; report: VideoReport } |
   return res?.ok ? { name: movie.title, report: (await res.json()) as VideoReport } : null;
 }
 
+/** The sample never changes, so the same first question needs the AI only once an hour. */
+const kept = new Map<string, { until: number; answer: Answer }>();
+
 export async function POST(req: Request) {
   if (!allowed(req))
     return NextResponse.json({ error: 'Too many questions. Wait a minute.' }, { status: 429 });
@@ -56,9 +59,16 @@ export async function POST(req: Request) {
       simulated: false,
     };
   }
-  return NextResponse.json(await answer(film, question, history, groqReady() ? groq : null), {
-    headers: { 'cache-control': 'no-store' },
-  });
+  const key =
+    id === 'sample' && !history.length ? question.toLowerCase().replace(/\W+/g, ' ').trim() : '';
+  const old = kept.get(key);
+  if (key && old && old.until > Date.now()) return NextResponse.json(old.answer);
+  const result = await answer(film, question, history, groqReady() ? groq : null);
+  if (key && result.by === 'model') {
+    if (kept.size >= 200) kept.clear();
+    kept.set(key, { until: Date.now() + 3_600_000, answer: result });
+  }
+  return NextResponse.json(result, { headers: { 'cache-control': 'no-store' } });
 }
 
 export const GET = () => NextResponse.json({ model: groqReady() });

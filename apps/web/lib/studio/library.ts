@@ -17,6 +17,16 @@ const film = (id: string, name: string, url: string, frames = 1253): Media => ({
 export const SAMPLES: Media[] = [
   film('sample', 'sintel-trailer.mp4', '/media/sintel-trailer.mp4'),
   film('sample-damaged', 'sintel-damaged.mp4', '/demo/damaged.mp4'),
+  {
+    id: 'sample-screen',
+    name: 'green-screen.mp4',
+    url: '/media/green-screen.mp4',
+    fps: { num: 30000, den: 1001 },
+    frames: 120,
+    width: 1280,
+    height: 720,
+    audio: false,
+  },
 ];
 
 export const fromAsset = (a: Asset): Media => ({

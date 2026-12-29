@@ -21,6 +21,9 @@ export interface Ask {
 }
 export type Chat = (ask: Ask) => Promise<Message>;
 
+/** The provider's own limit, which waiting a second does not fix. */
+export class QuotaError extends Error {}
+
 export const groqReady = (): boolean => Boolean(process.env.GROQ_API_KEY?.trim());
 
 const CURRENT = 'openai/gpt-oss-20b';
@@ -65,7 +68,9 @@ export const groq: Chat = async ({ messages, tools, json, maxTokens = 700, timeo
           retired = model;
           continue;
         }
-        throw new Error(`Groq answered ${status}.`);
+        if (status === 429 && /per day|\(RPD\)|\(TPD\)/.test(why))
+          throw new QuotaError('Daily quota used up.');
+        throw new Error(`Groq answered ${status}: ${why.slice(0, 200)}`);
       }
       const body = (await res.json()) as { choices?: Array<{ message?: Message }> };
       const message = body.choices?.[0]?.message;
@@ -73,7 +78,12 @@ export const groq: Chat = async ({ messages, tools, json, maxTokens = 700, timeo
       failures = 0;
       return message;
     } catch (e) {
-      if (attempt === 0 && (status === 0 || RETRY.has(status)) && until - Date.now() > 1_500) {
+      if (
+        !(e instanceof QuotaError) &&
+        attempt === 0 &&
+        (status === 0 || RETRY.has(status)) &&
+        until - Date.now() > 1_500
+      ) {
         await new Promise((r) => setTimeout(r, 400));
         continue;
       }
