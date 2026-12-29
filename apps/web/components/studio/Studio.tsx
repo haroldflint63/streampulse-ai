@@ -1,4 +1,5 @@
 'use client';
+import type { Effects } from '@streampulse/effects';
 import {
   Bookmark,
   Columns2,
@@ -24,7 +25,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Analysis, loadDemo } from '../../lib/demo';
 import { download } from '../../lib/files';
-import { call, saveProject, useMedia } from '../../lib/media';
+import { type Asset, call, saveProject, useMedia } from '../../lib/media';
 import { forgetLocal, localFiles, openLocal } from '../../lib/studio/files';
 import { fromAsset, SAMPLES, takeFromHandoff } from '../../lib/studio/library';
 import { fromOtio, toOtio } from '../../lib/studio/otio';
@@ -54,10 +55,11 @@ import { drawScope, SAMPLE, SCOPES, type Scope } from '../../lib/studio/scopes';
 import { fromTimecode, perSecond, RATES, toTimecode } from '../../lib/studio/timecode';
 import { Button } from '../ui';
 import { ExportDialog } from './ExportDialog';
-import { Inspector } from './Inspector';
+import { Inspector, rgb } from './Inspector';
 import { Library } from './Library';
 import { Live, useLiveValue } from './state';
 import { Timeline } from './Timeline';
+import { SCREEN, Title3D } from './Title3D';
 
 const SAVED = 'streampulse.studio.project';
 const LUTS = 'streampulse.studio.luts';
@@ -119,6 +121,7 @@ export function Studio() {
   const [scope, setScope] = useState<Scope>('waveform');
   const [picking, setPicking] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [titling, setTitling] = useState(false);
   const [help, setHelp] = useState(false);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
@@ -295,7 +298,7 @@ export function Studio() {
     change(removeClip(project, selected, close));
     setSelected(null);
   };
-  const addMedia = (m: Media, track?: string, at?: number) => {
+  const addMedia = (m: Media, track?: string, at?: number, effects: Effects = {}) => {
     if (!project) return;
     const kind = m.width > 0 ? 'video' : 'audio';
     const chosen = project.tracks.find((t) => t.id === track);
@@ -308,6 +311,7 @@ export function Studio() {
         ? { ...project, fps: m.fps, width: m.width & ~1, height: m.height & ~1 }
         : project;
     const clip = newClip({ asset: m.id, start: at ?? (empty ? 0 : frame.get()), length: 1 });
+    clip.effects = effects;
     clip.length = roomFor(clip, m, base.fps);
     let line = chosen;
     if (!line) {
@@ -499,6 +503,7 @@ export function Studio() {
     const t = e.target as HTMLElement;
     if (
       exporting ||
+      titling ||
       help ||
       t.closest('input:not([type=range]):not([type=checkbox]), textarea, select, dialog')
     )
@@ -759,6 +764,7 @@ export function Studio() {
             busy={busy}
             onAdd={(m) => addMedia(m)}
             onText={addText}
+            onTitle3D={service.can?.blender ? () => setTitling(true) : undefined}
             onFiles={(f) => void openFiles(f)}
             onForget={(m) => {
               void forgetLocal(m.id);
@@ -1100,6 +1106,17 @@ export function Studio() {
           range={range}
           service={service}
           onClose={() => setExporting(false)}
+        />
+      )}
+      {titling && project && (
+        <Title3D
+          fps={project.fps}
+          onClose={() => setTitling(false)}
+          onReady={async (id) => {
+            const asset = await call<Asset>(`/assets/${id}`);
+            await service.refresh();
+            addMedia(fromAsset(asset), undefined, undefined, { key_on: 1, key_color: rgb(SCREEN) });
+          }}
         />
       )}
       {help && <Help onClose={() => setHelp(false)} />}

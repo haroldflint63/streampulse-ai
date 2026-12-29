@@ -31,9 +31,8 @@ s3 = ["boto3>=1.35"]
 trace = [
   "opentelemetry-sdk>=1.27",
   "opentelemetry-exporter-otlp-proto-http>=1.27",
-  "opentelemetry-instrumentation-fastapi>=0.48b0",
 ]
-dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.8", "mypy>=1.13"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.8", "mypy>=1.13", "moto[server]>=5"]
 
 [build-system]
 requires = ["setuptools>=75"]
@@ -41,6 +40,8 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["streampulse_media"]
+[tool.setuptools.package-data]
+streampulse_media = ["fonts/*"]
 
 [tool.ruff]
 line-length = 100
@@ -52,6 +53,8 @@ ignore = ["E501", "RUF001", "RUF002", "RUF003"]
 [tool.mypy]
 strict = true
 packages = ["streampulse_media"]
+# Runs inside Blender, whose module has no types.
+exclude = ["blender_title"]
 [[tool.mypy.overrides]]
 module = ["cv2.*", "cv2", "moderngl", "opentimelineio", "PyOpenColorIO", "OpenEXR", "openpyxl", "fpdf", "scenedetect", "faster_whisper", "boto3", "scenedetect.*", "moderngl.*", "opentimelineio.*", "PyOpenColorIO.*", "OpenEXR.*", "openpyxl.*", "psutil.*", "psutil", "faster_whisper.*", "boto3.*", "botocore.*", "fpdf.*", "opentelemetry.*"]
 ignore_missing_imports = true

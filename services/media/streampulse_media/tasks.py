@@ -39,7 +39,7 @@ class Context:
 
     def media(self, asset: str) -> tuple[Path, MediaInfo]:
         row = self.store.asset(asset)
-        path = self.files.original(asset)
+        path = self.files.fetch(asset)
         if not row or not path.exists():
             raise MediaError(f"The media {asset} is not in the library any more.")
         return path, MediaInfo(**row["info"])
@@ -59,7 +59,7 @@ class Context:
 
     def analysis(self, asset: str, a: float = 0, b: float = 1) -> dict[str, Any]:
         """Shots and motion. Reused from the upload's preparation when that has finished."""
-        done = self.files.output(job_key("prepare", {"asset": asset})) / "analysis.json"
+        done = self.files.restore(job_key("prepare", {"asset": asset})) / "analysis.json"
         if done.exists():
             data: dict[str, Any] = json.loads(done.read_text())
             return data
@@ -556,3 +556,29 @@ def exr(ctx: Context, p: Exr) -> dict[str, Any]:
     if writer:
         writer.__exit__(None, None, None)
     return {**facts, "frames": len(p.assets)}
+
+
+# ---- 3D ----------------------------------------------------------------------------------------------------------
+
+
+class Title3D(Params):
+    text: str = Field(min_length=1, max_length=40, pattern=r"^[^\x00-\x1f]*\S[^\x00-\x1f]*$")
+    metal: Literal["gold", "steel", "copper"] = "gold"
+    background: str = Field(
+        default="#00b140", pattern=r"^#[0-9a-fA-F]{6}$"
+    )  # keyed out in the Studio
+    seconds: float = Field(default=2, ge=0.5, le=6)
+    fps: Rate = Rate(num=24, den=1)
+    height: Literal[360, 540, 720, 1080] = 720
+
+
+@task("title3d", "Draw 3D title", Title3D)
+def title3d(ctx: Context, p: Title3D) -> dict[str, Any]:
+    from . import blender
+
+    frames = max(2, round(p.seconds * p.fps.value))
+    return blender.title(
+        ctx.folder, ctx.folder / "video.mp4", p.text, p.metal, p.background,
+        (ops.even(p.height * 16 / 9), p.height), p.fps.value, frames, ctx.report, ctx.cancelled,
+        ctx.settings.job_timeout_s,
+    )  # fmt: skip

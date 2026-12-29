@@ -48,6 +48,8 @@ export interface Capabilities {
   ffmpeg: string;
   vmaf: boolean;
   speech: boolean;
+  blender: boolean;
+  storage: 'disk' | 's3';
   token: boolean;
   limits: { upload_mb: number; seconds: number; pixels: number };
   jobs: Record<string, string>;

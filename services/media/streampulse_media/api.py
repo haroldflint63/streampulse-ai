@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import color, ff, otio_io, report, speech
+from . import blender, color, ff, otio_io, report, speech, trace
 from .ff import MediaError
 from .files import Files, sha256
 from .jobs import Queue, QueueFull, job_key
@@ -67,6 +67,8 @@ class Service:
         task = TASKS.get(op)
         if not task:
             raise HTTPException(404, f"There is no job called {op!r}.")
+        if op == "title3d" and not blender.program():
+            raise HTTPException(501, "Blender is not installed on this server.")
         clean = task.params.model_validate(params)
         body = clean.model_dump(mode="json")
         seconds = 0.0
@@ -165,6 +167,17 @@ def create(settings: Settings | None = None) -> FastAPI:
         return fail(404, "missing", "There is no such file.")
 
     @app.middleware("http")
+    async def _trace(request: Request, call: Callable[[Request], Awaitable[Response]]) -> Response:
+        # The route's pattern, not the address, so that all jobs count as one kind of request.
+        with trace.span(f"{request.method} request", **{"url.path": request.url.path}) as span:
+            response = await call(request)
+            if span:
+                route = request.scope.get("route")
+                span.update_name(f"{request.method} {getattr(route, 'path', 'unknown')}")
+                span.set_attribute("http.response.status_code", response.status_code)
+            return response
+
+    @app.middleware("http")
     async def _headers(
         request: Request, call: Callable[[Request], Awaitable[Response]]
     ) -> Response:
@@ -212,20 +225,22 @@ def create(settings: Settings | None = None) -> FastAPI:
             "ffmpeg": ff.version(),
             "vmaf": "libvmaf" in ff.filters(),
             "speech": speech.available(),
+            "storage": "s3" if files.bucket.name else "disk",
+            "blender": blender.program() is not None,
             "token": bool(s.api_token),
             "limits": {
                 "upload_mb": s.max_upload_mb,
                 "seconds": s.max_duration_s,
                 "pixels": s.max_pixels,
             },
-            "jobs": {k: t.title for k, t in TASKS.items()},
+            "jobs": {k: t.title for k, t in TASKS.items() if k != "title3d" or blender.program()},
             "color": color.spaces(),
         }
 
     # ---- media -----------------------------------------------------------------------------------------
 
     def shown(row: dict[str, Any]) -> dict[str, Any]:
-        done = files.output(job_key("prepare", {"asset": row["id"]}))
+        done = files.restore(job_key("prepare", {"asset": row["id"]}))
         ready = (
             {p.name: f"/assets/{row['id']}/files/{p.name}" for p in done.iterdir()}
             if done.exists()
@@ -280,7 +295,7 @@ def create(settings: Settings | None = None) -> FastAPI:
         if used:
             raise HTTPException(409, f"The project {used[0]!r} uses this media.")
         store.delete_asset(asset_id)
-        files.original(asset_id).unlink(missing_ok=True)
+        files.forget(asset_id)
 
     @app.get("/assets/{asset_id}/media")
     def media(asset_id: str) -> FileResponse:
@@ -288,7 +303,7 @@ def create(settings: Settings | None = None) -> FastAPI:
         kind = mimetypes.guess_type(row["name"])[0] or "application/octet-stream"
         if not kind.startswith(("video/", "audio/", "image/")) or "svg" in kind:
             kind = "application/octet-stream"
-        return FileResponse(files.original(asset_id), media_type=kind)
+        return FileResponse(files.fetch(asset_id), media_type=kind)
 
     @app.get("/assets/{asset_id}/files/{name}")
     def prepared(asset_id: str, name: str) -> FileResponse:
@@ -425,5 +440,6 @@ def create(settings: Settings | None = None) -> FastAPI:
 def __getattr__(name: str) -> Any:
     """`app` is made when a server asks for it, so importing this module has no side effects."""
     if name == "app":
+        trace.start("streampulse-media-api")
         return create()
     raise AttributeError(name)

@@ -19,6 +19,7 @@ from typing import Any
 import psutil
 import redis
 
+from . import trace
 from .ff import Cancelled, MediaError
 from .files import Files
 from .jobs import Lease, Queue
@@ -85,7 +86,7 @@ class Worker:
         self.say(f"{lease.op} {lease.id[:6]} started, attempt {lease.attempts}")
         state, error, result = "done", "", None
         try:
-            finished = self.files.output(lease.key) / "result.json"
+            finished = self.files.restore(lease.key) / "result.json"
             if finished.exists():
                 # An earlier worker did everything but report it.
                 result = json.loads(finished.read_text())
@@ -130,7 +131,13 @@ class Worker:
                 cancelled=self._stop_job.is_set, report=self._report,
                 log=lambda text: self.say(f"{lease.id[:6]} {text}"),
             )  # fmt: skip
-            result = task.run(ctx, task.params.model_validate(lease.params))
+            facts: dict[str, str | int | float] = {
+                "job.id": lease.id,
+                "job.attempt": lease.attempts,
+                "worker": self.name,
+            }
+            with trace.span(f"job {lease.op}", **facts):
+                result = task.run(ctx, task.params.model_validate(lease.params))
             result = {**result, "files": sorted(_files(folder)), "seconds": time.time() - began}
             (folder / "result.json").write_text(json.dumps(result))
             if not self._lost.is_set():
@@ -226,6 +233,7 @@ def _ffmpeg() -> str:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    trace.start("streampulse-worker")
     worker = Worker(Settings(), os.environ.get("WORKER_NAME") or None)
 
     def stop(*_: object) -> None:

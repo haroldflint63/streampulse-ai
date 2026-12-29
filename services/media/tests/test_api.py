@@ -197,3 +197,17 @@ def test_the_farm_page_has_what_it_needs(site: Site, clean: Path) -> None:
     assert farm["jobs"][0]["title"] == "Extract audio"
     assert site.http.get("/health").json()["ok"]
     assert "ACEScg" in json.dumps(site.http.get("/capabilities").json()["color"])
+
+
+def test_requests_are_traced_by_route(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from streampulse_media import trace
+
+    kept = InMemorySpanExporter()
+    monkeypatch.setattr(trace, "_tracer", None)
+    trace.start("test", kept)
+    assert site.http.get("/jobs/nothing").status_code == 404
+    (seen,) = kept.get_finished_spans()
+    assert seen.name == "GET /jobs/{job_id}"
+    assert seen.attributes and seen.attributes["http.response.status_code"] == 404

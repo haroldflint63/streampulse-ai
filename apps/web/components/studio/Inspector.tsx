@@ -132,7 +132,7 @@ const hex = (c: readonly number[]) =>
         .padStart(2, '0'),
     )
     .join('')}`;
-const rgb = (h: string) =>
+export const rgb = (h: string) =>
   [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
 
 function EffectsTab({

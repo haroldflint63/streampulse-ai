@@ -1,5 +1,6 @@
 'use client';
 import {
+  Box,
   Captions,
   FileVideo,
   Plus,
@@ -27,6 +28,7 @@ export function Library({
   busy,
   onAdd,
   onText,
+  onTitle3D,
   onFiles,
   onForget,
 }: {
@@ -34,6 +36,8 @@ export function Library({
   busy: string;
   onAdd: (m: Media) => void;
   onText: (kind: TextSpec['style'] | 'color') => void;
+  /** Missing when the media service has no Blender. */
+  onTitle3D?: () => void;
   onFiles: (files: File[]) => void;
   onForget: (m: Media) => void;
 }) {
@@ -113,6 +117,11 @@ export function Library({
           </button>
         ))}
       </div>
+      {onTitle3D && (
+        <Button small className="mt-2 w-full" onClick={onTitle3D}>
+          <Box size={15} aria-hidden="true" /> 3D title
+        </Button>
+      )}
     </div>
   );
 }

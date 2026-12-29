@@ -85,3 +85,20 @@ test('the render farm runs a job', async ({ page }, info) => {
     .poll(async () => Number((await finished.innerText()).match(/\d+/)?.[0]), { timeout: 40_000 })
     .toBeGreaterThan(before);
 });
+
+test('a 3D title from Blender lands on the timeline without its screen', async ({ page }) => {
+  test.skip(!process.env.BLENDER, 'Set BLENDER, here and for the worker.');
+  test.setTimeout(150_000);
+  await page.goto('/studio');
+  const clips = page.locator('[data-track] > div');
+  await expect(clips.first()).toBeVisible({ timeout: 20_000 });
+  const before = await clips.count();
+  await page.getByRole('button', { name: '3D title' }).click();
+  const box = page.getByRole('dialog', { name: '3D title' });
+  await box.getByLabel('Words').fill(`T${Date.now() % 1000}`);
+  await box.getByLabel('Seconds').fill('0.5');
+  await box.getByLabel('Height').selectOption('360');
+  await box.getByRole('button', { name: 'Draw the title' }).click();
+  await expect(clips).toHaveCount(before + 1, { timeout: 120_000 });
+  await expect(page.getByText('Remove the screen color')).toBeAttached();
+});
