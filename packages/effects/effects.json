@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "groups": [
+    { "id": "color", "label": "Color", "params": [
+      { "id": "exposure", "label": "Exposure", "min": -3, "max": 3, "step": 0.05, "default": 0, "unit": "stops" },
+      { "id": "contrast", "label": "Contrast", "min": 0.5, "max": 2, "step": 0.01, "default": 1 },
+      { "id": "saturation", "label": "Saturation", "min": 0, "max": 2, "step": 0.01, "default": 1 },
+      { "id": "temperature", "label": "Temperature", "min": -1, "max": 1, "step": 0.01, "default": 0 },
+      { "id": "lift", "label": "Lift", "min": -0.3, "max": 0.3, "step": 0.005, "default": 0 },
+      { "id": "gamma", "label": "Gamma", "min": 0.4, "max": 2.5, "step": 0.01, "default": 1 },
+      { "id": "gain_r", "label": "Red gain", "min": 0, "max": 2, "step": 0.01, "default": 1 },
+      { "id": "gain_g", "label": "Green gain", "min": 0, "max": 2, "step": 0.01, "default": 1 },
+      { "id": "gain_b", "label": "Blue gain", "min": 0, "max": 2, "step": 0.01, "default": 1 },
+      { "id": "lut_amount", "label": "LUT strength", "min": 0, "max": 1, "step": 0.01, "default": 0 }
+    ]},
+    { "id": "key", "label": "Green screen", "params": [
+      { "id": "key_on", "label": "Remove the screen", "min": 0, "max": 1, "step": 1, "default": 0 },
+      { "id": "key_tolerance", "label": "Tolerance", "min": 0, "max": 0.5, "step": 0.005, "default": 0.12 },
+      { "id": "key_softness", "label": "Edge softness", "min": 0, "max": 0.4, "step": 0.005, "default": 0.08 },
+      { "id": "key_spill", "label": "Spill removal", "min": 0, "max": 1, "step": 0.01, "default": 0.7 },
+      { "id": "key_view", "label": "Show the matte", "min": 0, "max": 1, "step": 1, "default": 0 }
+    ]},
+    { "id": "detail", "label": "Detail", "params": [
+      { "id": "blur", "label": "Blur", "min": 0, "max": 16, "step": 0.1, "default": 0, "unit": "px at 1080p" },
+      { "id": "sharpen", "label": "Sharpen", "min": 0, "max": 2, "step": 0.01, "default": 0 },
+      { "id": "edges", "label": "Edge detection", "min": 0, "max": 1, "step": 0.01, "default": 0 }
+    ]},
+    { "id": "film", "label": "Film", "params": [
+      { "id": "bloom", "label": "Bloom", "min": 0, "max": 2, "step": 0.01, "default": 0 },
+      { "id": "bloom_threshold", "label": "Bloom threshold", "min": 0, "max": 1, "step": 0.01, "default": 0.7 },
+      { "id": "vignette", "label": "Vignette", "min": 0, "max": 1, "step": 0.01, "default": 0 },
+      { "id": "grain", "label": "Film grain", "min": 0, "max": 1, "step": 0.01, "default": 0 }
+    ]},
+    { "id": "generated", "label": "Generated", "params": [
+      { "id": "embers", "label": "Embers", "min": 0, "max": 2, "step": 0.01, "default": 0 },
+      { "id": "hologram", "label": "Hologram", "min": 0, "max": 1, "step": 0.01, "default": 0 }
+    ]}
+  ]
+}

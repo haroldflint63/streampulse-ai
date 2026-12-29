@@ -18,7 +18,7 @@
     "start:web": "npm -w web run start",
     "typecheck": "npm run build:libs && npm -w @streampulse/api run typecheck && npm -w web run typecheck",
     "lint": "biome check .",
-    "build:libs": "npm -w @streampulse/shared run build && npm -w @streampulse/analytics run build && npm -w @streampulse/events run build",
+    "build:libs": "npm -w @streampulse/shared run build && npm -w @streampulse/analytics run build && npm -w @streampulse/events run build && npm -w @streampulse/effects run build",
     "format": "biome check --write .",
     "test": "npm run build:libs && vitest run"
   },
