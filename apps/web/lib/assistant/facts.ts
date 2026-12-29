@@ -260,6 +260,7 @@ export const TOOLS: Record<string, Tool> = {
             data: {
               copy,
               score: q.score,
+              bestScore: 100,
               errors: worst.length,
               warnings: all.length - worst.length,
               issues: all.slice(0, 8),
