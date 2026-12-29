@@ -312,7 +312,12 @@ function Farm({
             )}
           </Panel>
           <Panel title="Log" flush>
-            <ul className="max-h-72 overflow-y-auto py-2 font-mono text-xs leading-relaxed">
+            <ul
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard must reach it
+              tabIndex={0}
+              aria-label="Log lines"
+              className="max-h-72 overflow-y-auto py-2 font-mono text-xs leading-relaxed"
+            >
               {frame.logs.slice(0, 60).map((l) => (
                 <li key={`${l.t}${l.worker}${l.text}`} className="flex gap-3 px-4 py-0.5 sm:px-5">
                   <span className="w-14 shrink-0 text-right tabular-nums text-ink3">
