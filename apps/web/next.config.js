@@ -11,7 +11,7 @@ const nextConfig = {
       { protocol: 'https', hostname: 'images.unsplash.com' },
     ],
   },
-  transpilePackages: ['@streampulse/shared'],
+  transpilePackages: ['@streampulse/shared', '@streampulse/analytics'],
 };
 
 module.exports = nextConfig;

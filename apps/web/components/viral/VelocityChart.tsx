@@ -25,7 +25,13 @@ export function VelocityChart({ data }: Props) {
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="2 4" stroke="rgba(255,255,255,0.05)" vertical={false} />
-          <XAxis dataKey="t" tickFormatter={() => ''} stroke="#3a3f4d" tickLine={false} axisLine={false} />
+          <XAxis
+            dataKey="t"
+            tickFormatter={() => ''}
+            stroke="#3a3f4d"
+            tickLine={false}
+            axisLine={false}
+          />
           <YAxis
             stroke="#3a3f4d"
             tickLine={false}

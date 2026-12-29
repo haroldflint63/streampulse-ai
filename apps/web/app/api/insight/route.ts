@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
 import type { AggregateMetrics, Insight } from '@streampulse/shared';
+import { NextResponse } from 'next/server';
 
 /**
  * Server-side insight endpoint. Calls Groq when GROQ_API_KEY is set,
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   }
 
   const key = process.env.GROQ_API_KEY?.trim();
-  const model = process.env.GROQ_MODEL?.trim() || 'llama-3.1-8b-instant';
+  const model = process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-20b';
 
   if (!key) {
     return NextResponse.json(fallbackInsight(metrics));
@@ -95,8 +95,7 @@ function fallbackInsight(m: AggregateMetrics): Insight {
   if (m.dropOffAlerts.length > 0) {
     const worst = m.dropOffAlerts[0]!;
     insight = `${(worst.dropOffRate * 100).toFixed(0)}% of viewers drop "${worst.title}" before the 30% mark.`;
-    recommendation =
-      'Surface a shorter alternative or trim the cold-open in the player thumbnail.';
+    recommendation = 'Surface a shorter alternative or trim the cold-open in the player thumbnail.';
   } else if (m.eventsPerSecond > 50) {
     insight = `Heavy traffic: ${m.eventsPerSecond.toFixed(
       1,

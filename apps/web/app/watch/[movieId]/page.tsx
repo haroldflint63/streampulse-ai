@@ -1,24 +1,20 @@
 'use client';
-import { use, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import type { Movie, WatchEvent } from '@streampulse/shared';
+import Link from 'next/link';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { AppHeader } from '../../../components/AppHeader';
 import { MovieRow } from '../../../components/MovieRow';
-import { SAMPLE_MOVIES } from '../../../lib/sampleMovies';
 import { API_BASE, getMovie, getSimilar, postWatchEvent } from '../../../lib/api';
+import { SAMPLE_MOVIES } from '../../../lib/sampleMovies';
 
 function uid() {
   return 'u_' + Math.random().toString(36).slice(2, 10);
 }
 
-export default function WatchPage({
-  params,
-}: {
-  params: Promise<{ movieId: string }>;
-}) {
+export default function WatchPage({ params }: { params: Promise<{ movieId: string }> }) {
   const { movieId } = use(params);
   const [movie, setMovie] = useState<Movie | null>(
-    () => SAMPLE_MOVIES.find((m) => m.id === movieId) ?? null
+    () => SAMPLE_MOVIES.find((m) => m.id === movieId) ?? null,
   );
   const [similar, setSimilar] = useState<Movie[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -40,8 +36,12 @@ export default function WatchPage({
   useEffect(() => {
     let on = true;
     if (API_BASE) {
-      getMovie(movieId).then((m) => on && m && setMovie(m)).catch(() => {});
-      getSimilar(movieId).then((s) => on && setSimilar(s)).catch(() => {});
+      getMovie(movieId)
+        .then((m) => on && m && setMovie(m))
+        .catch(() => {});
+      getSimilar(movieId)
+        .then((s) => on && setSimilar(s))
+        .catch(() => {});
     } else {
       setSimilar(SAMPLE_MOVIES.filter((m) => m.id !== movieId).slice(0, 6));
     }
@@ -70,7 +70,9 @@ export default function WatchPage({
         <AppHeader />
         <div className="flex min-h-screen items-center justify-center text-ink2">
           Title not found.
-          <Link href="/" className="ml-2 text-accent hover:underline">Go home</Link>
+          <Link href="/" className="ml-2 text-accent hover:underline">
+            Go home
+          </Link>
         </div>
       </main>
     );
@@ -117,7 +119,7 @@ export default function WatchPage({
                 onEnded={() => send('stop')}
                 onError={() =>
                   setError(
-                    'This source is temporarily unavailable. Try another title from the catalog below.'
+                    'This source is temporarily unavailable. Try another title from the catalog below.',
                   )
                 }
               />
@@ -127,7 +129,16 @@ export default function WatchPage({
                   onClick={unmute}
                   className="absolute right-4 top-4 z-10 inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-sm font-bold text-bg shadow-lg backdrop-blur transition hover:bg-white animate-pulse-soft"
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M11 5L6 9H2v6h4l5 4V5z" />
                     <path d="M15 9a4 4 0 0 1 0 6" />
                     <path d="M18 6a8 8 0 0 1 0 12" />
@@ -139,7 +150,16 @@ export default function WatchPage({
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-black/95 p-10 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-panel text-ink2">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="26"
+                  height="26"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <circle cx="12" cy="12" r="10" />
                   <path d="M12 8v4M12 16h.01" />
                 </svg>
@@ -170,7 +190,16 @@ export default function WatchPage({
           href="/"
           className="inline-flex items-center gap-1.5 text-sm text-ink2 transition hover:text-ink"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M15 18l-6-6 6-6" />
           </svg>
           Back

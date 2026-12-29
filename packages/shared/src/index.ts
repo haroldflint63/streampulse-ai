@@ -4,7 +4,14 @@
  * (Node, Edge, browser) without bundling concerns.
  */
 
-export type WatchEventKind = 'play' | 'pause' | 'seek' | 'stop' | 'progress';
+export type WatchEventKind =
+  'play' | 'pause' | 'seek' | 'replay' | 'progress' | 'buffer' | 'stop' | 'complete';
+
+/** Where an event came from. Simulated activity never shares a counter with real activity. */
+export type EventOrigin = 'live' | 'simulation';
+
+/** What the numbers on screen are based on. */
+export type DataMode = 'LIVE' | 'SIMULATION' | 'OFFLINE';
 
 export interface WatchEvent {
   /** Stable per-session pseudo-id. No PII — generated client-side. */
@@ -15,8 +22,23 @@ export interface WatchEvent {
   timestamp: number;
   /** Cumulative seconds the user has watched in this session. */
   watchSeconds: number;
-  /** Idempotency key. Server dedupes on (userId, movieId, eventId). */
+  /** Idempotency key. An event is counted once, however often it is sent. */
   eventId?: string;
+  /** One viewing of one video. Random, kept only for that viewing. */
+  sessionId?: string;
+  origin?: EventOrigin;
+  /** Playhead, in seconds. */
+  position?: number;
+  /** Where the playhead was before a seek or replay. */
+  from?: number;
+  /** Media seconds that really played since the last event: [start, end]. */
+  played?: [number, number];
+  /** Length of the video, in seconds. */
+  duration?: number;
+  /** Wait between asking to play and the first frame, in ms. Sent once per session. */
+  startupMs?: number;
+  /** Length of a stall, in ms. Sent with `buffer`. */
+  bufferMs?: number;
 }
 
 export interface Movie {
@@ -27,6 +49,8 @@ export interface Movie {
   posterUrl: string;
   /** Optional 16:9 landscape image for hero / tile layouts. */
   backdropUrl?: string;
+  /** Who made it, and the licence. Shown next to the player. */
+  credit?: string;
   /** Direct video URL when available (e.g. Internet Archive .mp4). */
   streamUrl?: string;
   /** YouTube video id used as trailer fallback when streamUrl is missing. */
@@ -47,6 +71,10 @@ export interface AggregateMetrics {
   dropOffAlerts: DropOffAlert[];
   /** Server timestamp of the snapshot. */
   serverTime: number;
+  mode?: DataMode;
+  startupMs?: { p50: number; p95: number; samples: number };
+  /** Share of watching time spent waiting, 0 to 1. */
+  rebufferRatio?: number;
 }
 
 export interface TopMovie {
@@ -79,12 +107,11 @@ export type WsMessage =
   | { type: 'event'; data: WatchEvent }
   | { type: 'alert'; data: DropOffAlert }
   | { type: 'insight'; data: Insight }
-  | { type: 'hello'; data: { serverId: string; demoMode: boolean } };
+  | { type: 'hello'; data: { serverId: string; demoMode: boolean } }
+  | { type: 'pong'; data: { sentAt: number } };
 
 /** Lightweight result type for fail-soft service calls. */
-export type Result<T, E = Error> =
-  | { ok: true; value: T }
-  | { ok: false; error: E };
+export type Result<T, E = Error> = { ok: true; value: T } | { ok: false; error: E };
 
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 export const err = <E = Error>(error: E): Result<never, E> => ({ ok: false, error });
@@ -99,13 +126,7 @@ export const err = <E = Error>(error: E): Result<never, E> => ({ ok: false, erro
 
 export type StreamPlatform = 'twitch' | 'youtube' | 'kick' | 'tiktok';
 export type StreamCategory =
-  | 'gaming'
-  | 'irl'
-  | 'esports'
-  | 'music'
-  | 'talk'
-  | 'sports'
-  | 'creative';
+  'gaming' | 'irl' | 'esports' | 'music' | 'talk' | 'sports' | 'creative';
 
 export interface LiveStream {
   id: string;
@@ -175,3 +196,4 @@ export interface ViralSnapshot {
   eventsPerSecond: number;
 }
 
+export { CATALOG } from './catalog.js';

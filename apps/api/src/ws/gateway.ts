@@ -1,50 +1,77 @@
-import { WebSocketServer, type WebSocket } from 'ws';
 import type { Server as HttpServer } from 'node:http';
 import type { WsMessage } from '@streampulse/shared';
+import { type WebSocket, WebSocketServer } from 'ws';
 import { log } from '../util/logger.js';
 
-/**
- * WebSocket fan-out gateway. Single broadcast channel — every connected
- * client receives metric snapshots and alerts.
- *
- * Tradeoffs:
- *  - We send JSON instead of MessagePack/binary for debuggability. The wire
- *    payload is ~1-2 KB per snapshot — fine for our update cadence.
- *  - Backpressure: if a slow client's bufferedAmount grows beyond a
- *    threshold we drop the message for that client (don't queue forever).
- *  - We send a `hello` frame on connect so clients can show server identity
- *    and demo-mode chip immediately, before the first metrics tick arrives.
- */
-const MAX_BUFFER_BYTES = 1 << 20; // 1 MiB
+const MAX_BUFFER_BYTES = 1 << 20;
+const PING_MS = 25_000;
 
+interface Client {
+  alive: boolean;
+}
+
+/**
+ * Sends every message to every connected browser.
+ *  - A browser that reads too slowly misses messages instead of filling the server's memory. The
+ *    next snapshot replaces what it missed.
+ *  - A browser that stops answering pings is closed. Otherwise a lost Wi-Fi link would look
+ *    connected for many minutes.
+ */
 export class WsGateway {
   private wss: WebSocketServer;
-  private clients = new Set<WebSocket>();
-  private serverId = `srv-${Math.random().toString(36).slice(2, 8)}`;
+  private clients = new Map<WebSocket, Client>();
+  private timer: NodeJS.Timeout;
+  readonly serverId = `srv-${Math.random().toString(36).slice(2, 8)}`;
+  skipped = 0;
 
-  constructor(server: HttpServer, opts: { path: string; demoMode: boolean }) {
-    this.wss = new WebSocketServer({ server, path: opts.path });
-
+  constructor(
+    server: HttpServer,
+    opts: { path: string; demoMode: boolean; greet?: () => WsMessage[]; maxClients?: number },
+  ) {
+    this.wss = new WebSocketServer({ server, path: opts.path, maxPayload: 4_096 });
     this.wss.on('connection', (ws) => {
-      this.clients.add(ws);
-      log.info('[ws] client connected', { total: this.clients.size });
+      if (this.clients.size >= (opts.maxClients ?? 5_000)) {
+        ws.close(1013, 'server is full');
+        return;
+      }
+      const client: Client = { alive: true };
+      this.clients.set(ws, client);
       this.send(ws, { type: 'hello', data: { serverId: this.serverId, demoMode: opts.demoMode } });
-
-      ws.on('close', () => {
-        this.clients.delete(ws);
-        log.info('[ws] client disconnected', { total: this.clients.size });
+      for (const m of opts.greet?.() ?? []) this.send(ws, m);
+      ws.on('pong', () => {
+        client.alive = true;
       });
-      ws.on('error', () => {
-        this.clients.delete(ws);
+      ws.on('message', (raw) => {
+        // The only thing a browser may say: "ping", to measure the round trip.
+        try {
+          const m = JSON.parse(String(raw)) as { type?: string; sentAt?: number };
+          if (m.type === 'ping' && typeof m.sentAt === 'number') {
+            this.send(ws, { type: 'pong', data: { sentAt: m.sentAt } });
+          }
+        } catch {
+          ws.close(1007, 'expected JSON');
+        }
       });
+      ws.on('close', () => this.clients.delete(ws));
+      ws.on('error', (err) => log.warn('[ws] client error', { err: String(err) }));
     });
+    this.timer = setInterval(() => {
+      for (const [ws, c] of this.clients) {
+        if (!c.alive) {
+          ws.terminate();
+          continue;
+        }
+        c.alive = false;
+        ws.ping();
+      }
+    }, PING_MS);
+    this.timer.unref();
   }
 
   broadcast(msg: WsMessage): void {
+    if (this.clients.size === 0) return;
     const payload = JSON.stringify(msg);
-    for (const ws of this.clients) {
-      this.sendRaw(ws, payload);
-    }
+    for (const ws of this.clients.keys()) this.sendRaw(ws, payload);
   }
 
   private send(ws: WebSocket, msg: WsMessage): void {
@@ -54,7 +81,7 @@ export class WsGateway {
   private sendRaw(ws: WebSocket, payload: string): void {
     if (ws.readyState !== ws.OPEN) return;
     if (ws.bufferedAmount > MAX_BUFFER_BYTES) {
-      // Slow consumer — skip rather than block ingestion.
+      this.skipped += 1;
       return;
     }
     ws.send(payload);
@@ -62,5 +89,17 @@ export class WsGateway {
 
   get clientCount(): number {
     return this.clients.size;
+  }
+
+  async close(): Promise<void> {
+    clearInterval(this.timer);
+    for (const ws of this.clients.keys()) ws.close(1001, 'server is restarting');
+    await new Promise<void>((done) => {
+      this.wss.close(() => done());
+      setTimeout(() => {
+        for (const ws of this.clients.keys()) ws.terminate();
+        done();
+      }, 500).unref();
+    });
   }
 }

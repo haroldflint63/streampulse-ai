@@ -1,6 +1,6 @@
 import type { AggregateMetrics, Insight } from '@streampulse/shared';
-import { CircuitBreaker } from '../util/circuitBreaker.js';
 import { TtlCache } from '../util/cache.js';
+import { CircuitBreaker } from '../util/circuitBreaker.js';
 import { log } from '../util/logger.js';
 
 const breaker = new CircuitBreaker('groq', { failureThreshold: 3, cooldownMs: 60_000 });
@@ -18,7 +18,7 @@ export async function generateInsight(metrics: AggregateMetrics): Promise<Insigh
   if (cached) return cached;
 
   const key = process.env.GROQ_API_KEY?.trim();
-  const model = process.env.GROQ_MODEL?.trim() || 'llama-3.1-8b-instant';
+  const model = process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-20b';
 
   if (!key) {
     const fb = fallbackInsight(metrics);
@@ -33,7 +33,7 @@ export async function generateInsight(metrics: AggregateMetrics): Promise<Insigh
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
-          'authorization': `Bearer ${key}`,
+          authorization: `Bearer ${key}`,
           'content-type': 'application/json',
         },
         body: JSON.stringify({
@@ -78,11 +78,16 @@ export async function generateInsight(metrics: AggregateMetrics): Promise<Insigh
 }
 
 function buildPrompt(m: AggregateMetrics): string {
-  const top = m.topMovies.slice(0, 3).map((t) => `${t.title} (${t.activeViewers} viewers)`).join(', ') || 'none';
-  const drops = m.dropOffAlerts
-    .slice(0, 3)
-    .map((d) => `${d.title} ${(d.dropOffRate * 100).toFixed(0)}%`)
-    .join(', ') || 'none';
+  const top =
+    m.topMovies
+      .slice(0, 3)
+      .map((t) => `${t.title} (${t.activeViewers} viewers)`)
+      .join(', ') || 'none';
+  const drops =
+    m.dropOffAlerts
+      .slice(0, 3)
+      .map((d) => `${d.title} ${(d.dropOffRate * 100).toFixed(0)}%`)
+      .join(', ') || 'none';
   return `Current platform state — ${m.activeUsers} active users, ${m.eventsPerSecond.toFixed(1)} events/s, total watch ${(m.totalWatchSeconds / 60).toFixed(0)}m. Top: ${top}. Drop-off alerts: ${drops}.`;
 }
 
@@ -96,7 +101,8 @@ function fallbackInsight(m: AggregateMetrics): Insight {
     recommendation = 'Surface a shorter alternative or trim the cold-open in the player thumbnail.';
   } else if (m.eventsPerSecond > 50) {
     insight = `Heavy traffic: ${m.eventsPerSecond.toFixed(1)} events/sec. Top title: ${m.topMovies[0]?.title ?? 'n/a'}.`;
-    recommendation = 'Pre-warm CDN edge caches for the top three titles before the next ingest spike.';
+    recommendation =
+      'Pre-warm CDN edge caches for the top three titles before the next ingest spike.';
   } else if (m.activeUsers === 0) {
     insight = 'No active sessions. Demo simulator is idle or no clients are connected.';
     recommendation = 'Toggle demo mode or check the WebSocket gateway logs.';

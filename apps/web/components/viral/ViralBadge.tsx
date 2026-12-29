@@ -25,7 +25,11 @@ const TIER_LABEL: Record<ReturnType<typeof viralTier>, string> = {
 export function ViralBadge({ score, size = 'md', pulsing = false }: Props) {
   const tier = viralTier(score);
   const px =
-    size === 'lg' ? 'px-3.5 py-1.5 text-sm' : size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs';
+    size === 'lg'
+      ? 'px-3.5 py-1.5 text-sm'
+      : size === 'sm'
+        ? 'px-2 py-0.5 text-[10px]'
+        : 'px-2.5 py-1 text-xs';
   return (
     <motion.span
       key={score}

@@ -34,7 +34,10 @@ export class CircuitBreaker {
   private openedAt = 0;
   private opts: BreakerOptions;
 
-  constructor(public name: string, opts: Partial<BreakerOptions> = {}) {
+  constructor(
+    public name: string,
+    opts: Partial<BreakerOptions> = {},
+  ) {
     this.opts = { ...DEFAULTS, ...opts };
   }
 

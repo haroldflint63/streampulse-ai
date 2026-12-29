@@ -13,8 +13,8 @@ export default {
         ink: '#f5f6fa',
         ink2: '#a8aebd',
         ink3: '#6b7184',
-        accent: '#ff3158',         // vivid coral red — call-to-action
-        accent2: '#7c5cff',        // electric purple — secondary
+        accent: '#ff3158', // vivid coral red — call-to-action
+        accent2: '#7c5cff', // electric purple — secondary
         good: '#00d4a8',
         warn: '#ffb547',
         bad: '#ff4757',

@@ -1,7 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import type { LiveStream, ViralExplanation } from '@streampulse/shared';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import { ViralBadge } from './ViralBadge';
 
 interface Props {
@@ -63,7 +63,8 @@ export function WhyTrending({ stream }: Props) {
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-accent2">
-            <span className="h-1 w-1 rounded-full bg-accent2 animate-pulse" /> Why this stream is trending
+            <span className="h-1 w-1 rounded-full bg-accent2 animate-pulse" /> Why this stream is
+            trending
           </div>
           <div className="mt-1 truncate text-base font-bold text-ink">{stream.channel}</div>
           <div className="line-clamp-1 text-xs text-ink2">{stream.title}</div>
@@ -84,7 +85,8 @@ export function WhyTrending({ stream }: Props) {
             >
               {loading && !explain
                 ? 'Analyzing live signals…'
-                : explain?.narrative ?? 'Stream is showing classic spike behavior across multiple signals.'}
+                : (explain?.narrative ??
+                  'Stream is showing classic spike behavior across multiple signals.')}
             </motion.p>
           </AnimatePresence>
 

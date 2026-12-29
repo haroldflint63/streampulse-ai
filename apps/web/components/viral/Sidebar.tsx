@@ -1,7 +1,7 @@
 'use client';
+import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion } from 'framer-motion';
 
 const NAV = [
   { href: '/', label: 'Live Pulse', icon: '◉' },
@@ -33,9 +33,7 @@ export function Sidebar() {
               key={item.href}
               href={item.href}
               className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
-                active
-                  ? 'text-ink'
-                  : 'text-ink2 hover:bg-panel/60 hover:text-ink'
+                active ? 'text-ink' : 'text-ink2 hover:bg-panel/60 hover:text-ink'
               }`}
             >
               {active && (

@@ -16,7 +16,8 @@
     "plugins": [{ "name": "next" }],
     "paths": {
       "@/*": ["./*"],
-      "@streampulse/shared": ["../../packages/shared/src"]
+      "@streampulse/shared": ["../../packages/shared/src"],
+      "@streampulse/analytics": ["../../packages/analytics/src"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

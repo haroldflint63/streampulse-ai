@@ -1,6 +1,6 @@
+import type { ViralExplanation } from '@streampulse/shared';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import type { ViralExplanation } from '@streampulse/shared';
 
 /**
  * /api/explain — server-side LLM narrative for "why this stream is trending".
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   }
 
   const key = process.env.GROQ_API_KEY?.trim();
-  const model = process.env.GROQ_MODEL?.trim() || 'llama-3.1-8b-instant';
+  const model = process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-20b';
   const heuristic = fallbackExplain(parsed);
   if (!key) return NextResponse.json(heuristic);
 
@@ -80,8 +80,14 @@ export async function POST(req: Request) {
     const explanation: ViralExplanation = {
       streamId: parsed.id,
       narrative: out.narrative?.trim() || heuristic.narrative,
-      bullets: Array.isArray(out.bullets) && out.bullets.length > 0 ? out.bullets.slice(0, 5) : heuristic.bullets,
-      confidence: typeof out.confidence === 'number' ? Math.max(0, Math.min(1, out.confidence)) : heuristic.confidence,
+      bullets:
+        Array.isArray(out.bullets) && out.bullets.length > 0
+          ? out.bullets.slice(0, 5)
+          : heuristic.bullets,
+      confidence:
+        typeof out.confidence === 'number'
+          ? Math.max(0, Math.min(1, out.confidence))
+          : heuristic.confidence,
       source: 'groq',
       generatedAt: Date.now(),
     };
@@ -126,8 +132,8 @@ function fallbackExplain(s: z.infer<typeof Body>): ViralExplanation {
     s.viralScore >= 80
       ? `${s.channel} is having a viral moment: multiple signals are firing simultaneously, with anomaly detection flagging the spike as statistically unusual versus the channel's baseline.`
       : s.viralScore >= 65
-      ? `${s.channel} is climbing fast — viewer velocity and chat engagement are pulling well above normal for this category.`
-      : `${s.channel} is steady. Signals are within normal range; no breakout pattern detected.`;
+        ? `${s.channel} is climbing fast — viewer velocity and chat engagement are pulling well above normal for this category.`
+        : `${s.channel} is steady. Signals are within normal range; no breakout pattern detected.`;
 
   return {
     streamId: s.id,

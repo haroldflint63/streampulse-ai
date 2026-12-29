@@ -1,6 +1,6 @@
 'use client';
-import { AnimatePresence, motion } from 'framer-motion';
 import type { ViralAlert } from '@streampulse/shared';
+import { AnimatePresence, motion } from 'framer-motion';
 
 interface Props {
   alerts: ViralAlert[];
@@ -11,7 +11,9 @@ export function AlertFeed({ alerts }: Props) {
     <div className="overflow-hidden rounded-2xl border border-line/60 bg-panel/60 backdrop-blur">
       <div className="flex items-center justify-between border-b border-line/60 px-4 py-3">
         <div>
-          <div className="text-xs font-bold uppercase tracking-[0.18em] text-ink3">Alert dispatcher</div>
+          <div className="text-xs font-bold uppercase tracking-[0.18em] text-ink3">
+            Alert dispatcher
+          </div>
           <div className="text-sm font-semibold text-ink">Live notifications</div>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-bg/60 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-good">
@@ -54,9 +56,15 @@ export function AlertFeed({ alerts }: Props) {
                     <div className="line-clamp-1 text-[12px] text-ink2">{a.title}</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm font-black tabular-nums text-accent">{a.viralScore}</div>
+                    <div className="text-sm font-black tabular-nums text-accent">
+                      {a.viralScore}
+                    </div>
                     <div className="text-[10px] text-ink3">
-                      {new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      {new Date(a.timestamp).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                      })}
                     </div>
                   </div>
                 </motion.li>

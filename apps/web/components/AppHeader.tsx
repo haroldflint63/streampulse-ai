@@ -8,16 +8,31 @@ export function AppHeader({ rightSlot }: { rightSlot?: ReactNode }) {
       <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-5 lg:px-10">
         <Link href="/" className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white shadow-glow">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M3 12h3l3-9 6 18 3-9h3" />
             </svg>
           </div>
           <span className="text-lg font-bold tracking-tight text-ink">StreamPulse</span>
         </Link>
         <nav className="hidden items-center gap-7 text-sm text-ink2 md:flex">
-          <Link href="/" className="text-ink hover:text-ink/90">Home</Link>
-          <Link href="/#catalog" className="hover:text-ink">Browse</Link>
-          <Link href="/#analytics" className="hover:text-ink">Analytics</Link>
+          <Link href="/" className="text-ink hover:text-ink/90">
+            Home
+          </Link>
+          <Link href="/#catalog" className="hover:text-ink">
+            Browse
+          </Link>
+          <Link href="/#analytics" className="hover:text-ink">
+            Analytics
+          </Link>
         </nav>
         <div className="flex items-center gap-2">
           {rightSlot}

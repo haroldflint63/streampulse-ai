@@ -6,28 +6,34 @@
   color-scheme: dark;
 }
 
-html, body {
-  background: theme('colors.bg');
-  color: theme('colors.ink');
+html,
+body {
+  background: theme("colors.bg");
+  color: theme("colors.ink");
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Hide horizontal scrollbar on row carousels (Netflix-style). */
 .row-scroll {
   scrollbar-width: none;
 }
-.row-scroll::-webkit-scrollbar { display: none; }
+.row-scroll::-webkit-scrollbar {
+  display: none;
+}
 
 /* Subtle vignette overlay used on hero. */
 .hero-fade {
   background: linear-gradient(
     to top,
-    theme('colors.bg') 0%,
+    theme("colors.bg") 0%,
     rgba(10, 11, 15, 0.4) 60%,
     rgba(10, 11, 15, 0) 100%
   );

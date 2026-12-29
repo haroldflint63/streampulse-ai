@@ -1,7 +1,6 @@
 import type { Movie, WatchEvent } from '@streampulse/shared';
 
-export const API_BASE =
-  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_BASE) || '';
+export const API_BASE = (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_BASE) || '';
 
 export async function getMovies(): Promise<Movie[]> {
   if (!API_BASE) return [];

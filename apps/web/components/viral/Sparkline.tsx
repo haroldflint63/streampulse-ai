@@ -27,7 +27,14 @@ export function Sparkline({ data, className = '', stroke = '#7c5cff' }: Props) {
         </linearGradient>
       </defs>
       <polyline points={`0,${h} ${pts} ${w},${h}`} fill="url(#sl-fill)" stroke="none" />
-      <polyline points={pts} fill="none" stroke={stroke} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline
+        points={pts}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

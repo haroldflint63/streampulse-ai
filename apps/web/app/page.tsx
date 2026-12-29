@@ -1,22 +1,17 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import type { AggregateMetrics, DropOffAlert, Insight, Movie } from '@streampulse/shared';
 import { motion } from 'framer-motion';
-import type {
-  AggregateMetrics,
-  DropOffAlert,
-  Insight,
-  Movie,
-} from '@streampulse/shared';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertList, TopList } from '../components/AnalyticsLists';
 import { Hero } from '../components/Hero';
-import { MovieRow } from '../components/MovieRow';
 import { InsightPanel } from '../components/InsightPanel';
-import { TopList, AlertList } from '../components/AnalyticsLists';
+import { MovieRow } from '../components/MovieRow';
+import { RecruiterTour } from '../components/viral/RecruiterTour';
 import { Sidebar } from '../components/viral/Sidebar';
 import { StatGlass } from '../components/viral/StatGlass';
-import { RecruiterTour } from '../components/viral/RecruiterTour';
-import { SAMPLE_MOVIES } from '../lib/sampleMovies';
 import { LocalSimulator } from '../lib/localSim';
+import { SAMPLE_MOVIES } from '../lib/sampleMovies';
 
 export default function HomePage() {
   const [metrics, setMetrics] = useState<AggregateMetrics | null>(null);
@@ -174,8 +169,8 @@ export default function HomePage() {
                 </h3>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink2">
                   Real-time ingestion, weighted-feature scoring, anomaly detection, LLM-powered
-                  insights, WebSocket alert dispatch, and a failure-soft simulator fallback —
-                  wired into a Netflix-style browsing experience.
+                  insights, WebSocket alert dispatch, and a failure-soft simulator fallback — wired
+                  into a Netflix-style browsing experience.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

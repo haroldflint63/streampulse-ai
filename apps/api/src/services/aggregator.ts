@@ -1,155 +1,126 @@
+import {
+  findDrops,
+  findSpikes,
+  type Moment,
+  percentile,
+  type VideoAnalytics,
+  VideoStats,
+} from '@streampulse/analytics';
 import type {
   AggregateMetrics,
   DropOffAlert,
+  EventOrigin,
   Movie,
-  TopMovie,
   WatchEvent,
 } from '@streampulse/shared';
 
+const EPS_WINDOW_MS = 5_000;
+const KEEP_IDS_MS = 10 * 60_000;
+const KEEP_SESSIONS_MS = 2 * 3600_000;
+/** Leaving before this share of the video counts as dropping off. */
+const DROP_OFF_BEFORE = 0.3;
+const DROP_OFF_MIN_SAMPLES = 4;
+const DROP_OFF_ALERT_RATE = 0.5;
+
 /**
- * In-process rolling-window aggregator. Maintains the metrics that drive the
- * dashboard: active users, EPS, top movies, total watch.
- *
- * Why in-process? Sub-millisecond reads for the WS broadcast loop. Source of
- * truth for historical analytics still belongs in Postgres (see supabase.ts).
- *
- * Idempotency: events with a duplicate eventId within the dedupe window are
- * dropped before any aggregation. Window-bounded so the dedupe set doesn't
- * grow unbounded under sustained load.
+ * Live totals for one origin. Real and simulated viewers each get their own Aggregator, so their
+ * numbers cannot mix.
  */
-const ACTIVE_WINDOW_MS = 60_000; // user counts as "active" for 60s after last event
-const EPS_WINDOW_MS = 5_000; // events-per-second computed over a 5s window
-const DEDUPE_WINDOW_MS = 5 * 60_000; // remember event ids for 5 minutes
-const DROP_OFF_THRESHOLD = 0.3; // stops before 30% of runtime → counts as drop-off
-const DROP_OFF_MIN_SAMPLES = 4; // don't fire alert until we have 4+ sessions
-const DROP_OFF_ALERT_RATE = 0.5; // ≥50% of sessions dropped → alert
-
-interface UserState {
-  lastSeen: number;
-  movieId: string;
-}
-
-interface MovieState {
-  viewers: Set<string>;
-  watchSeconds: number;
-  /** Sessions that have ended in any way — used for drop-off rate. */
-  completedSessions: Array<{ userId: string; watchSeconds: number; finishedAt: number }>;
-}
-
 export class Aggregator {
-  private users = new Map<string, UserState>();
-  private movies = new Map<string, MovieState>();
-  /** Recent events used for both EPS calc and dedupe expiry. */
-  private recent: Array<{ ts: number; id: string }> = [];
-  private seenEventIds = new Map<string, number>();
-  private totalEvents = 0;
+  private videos = new Map<string, VideoStats>();
+  private recent: number[] = [];
+  private seen = new Map<string, number>();
+  private total = 0;
+  duplicates = 0;
 
-  constructor(private catalog: () => Movie[]) {}
+  constructor(
+    readonly origin: EventOrigin,
+    private catalog: () => Movie[],
+    private now: () => number = Date.now,
+  ) {}
 
-  /** Returns true if the event was applied (not a duplicate). */
-  ingest(evt: WatchEvent): boolean {
-    if (evt.eventId) {
-      if (this.seenEventIds.has(evt.eventId)) return false;
-      this.seenEventIds.set(evt.eventId, evt.timestamp);
+  /** Returns false for an event that was already counted. */
+  ingest(e: WatchEvent): boolean {
+    const now = this.now();
+    if (e.eventId) {
+      if (this.seen.has(e.eventId)) {
+        this.duplicates += 1;
+        return false;
+      }
+      this.seen.set(e.eventId, now);
     }
-    this.recent.push({ ts: evt.timestamp, id: evt.eventId ?? '' });
-    this.totalEvents += 1;
-
-    const prev = this.users.get(evt.userId);
-    this.users.set(evt.userId, { lastSeen: evt.timestamp, movieId: evt.movieId });
-
-    // If the user switched movies, free their viewer slot on the previous one.
-    if (prev && prev.movieId !== evt.movieId) {
-      this.movies.get(prev.movieId)?.viewers.delete(evt.userId);
+    this.recent.push(now);
+    this.total += 1;
+    let v = this.videos.get(e.movieId);
+    if (!v) {
+      v = new VideoStats(e.movieId);
+      this.videos.set(e.movieId, v);
     }
-
-    const ms = this.movieState(evt.movieId);
-    ms.viewers.add(evt.userId);
-
-    // Watch time: only credit between play/progress events to avoid double-counting.
-    if (evt.event === 'progress' || evt.event === 'play') {
-      // We trust client-reported cumulative watchSeconds; on a real platform
-      // the server would diff against last-known to prevent client tampering.
-      // Fine for analytics-grade telemetry, not for billing.
-    }
-
-    if (evt.event === 'stop' || evt.event === 'pause') {
-      ms.completedSessions.push({
-        userId: evt.userId,
-        watchSeconds: evt.watchSeconds,
-        finishedAt: evt.timestamp,
-      });
-      // Cap session history per movie so memory doesn't grow without bound.
-      if (ms.completedSessions.length > 200) ms.completedSessions.shift();
-      if (evt.event === 'stop') ms.viewers.delete(evt.userId);
-    }
-
-    // Replace per-movie watchSeconds with the max we've seen for the user
-    // for this movie. Approximation for the demo; production stores per-session.
-    ms.watchSeconds = Math.max(ms.watchSeconds, evt.watchSeconds);
-
-    this.gc(evt.timestamp);
+    v.apply(e);
     return true;
   }
 
+  private title(id: string): string {
+    return this.catalog().find((m) => m.id === id)?.title ?? id;
+  }
+
   snapshot(): AggregateMetrics {
-    const now = Date.now();
-    this.gc(now);
-
-    const activeUsers = Array.from(this.users.values()).filter(
-      (u) => now - u.lastSeen < ACTIVE_WINDOW_MS,
-    ).length;
-
-    const epsCutoff = now - EPS_WINDOW_MS;
-    const recentCount = this.recent.filter((r) => r.ts >= epsCutoff).length;
-    const eventsPerSecond = recentCount / (EPS_WINDOW_MS / 1000);
-
-    const titleOf = (id: string): string =>
-      this.catalog().find((m) => m.id === id)?.title ?? id;
-
-    const topMovies: TopMovie[] = Array.from(this.movies.entries())
-      .map(([movieId, s]): TopMovie => ({
-        movieId,
-        title: titleOf(movieId),
-        activeViewers: s.viewers.size,
-        watchSeconds: Math.round(s.watchSeconds),
-      }))
-      .filter((t) => t.activeViewers > 0 || t.watchSeconds > 0)
-      .sort((a, b) => b.activeViewers - a.activeViewers || b.watchSeconds - a.watchSeconds)
-      .slice(0, 8);
-
-    const totalWatchSeconds = Array.from(this.movies.values()).reduce(
-      (s, m) => s + m.watchSeconds,
-      0,
-    );
-
+    const now = this.now();
+    this.tidy(now);
+    const startup: number[] = [];
+    let watched = 0;
+    let waited = 0;
+    const rows = [...this.videos.values()].map((v) => {
+      let seconds = 0;
+      for (const s of v.sessions.values()) {
+        seconds += s.watched;
+        waited += s.bufferMs / 1000;
+        if (s.startupMs !== null) startup.push(s.startupMs);
+      }
+      watched += seconds;
+      return {
+        movieId: v.videoId,
+        title: this.title(v.videoId),
+        activeViewers: v.watching(now),
+        watchSeconds: Math.round(seconds),
+      };
+    });
     return {
-      activeUsers,
-      eventsPerSecond,
-      totalEvents: this.totalEvents,
-      totalWatchSeconds,
-      topMovies,
-      dropOffAlerts: this.computeDropOffAlerts(now),
+      activeUsers: rows.reduce((n, r) => n + r.activeViewers, 0),
+      eventsPerSecond: this.recent.length / (EPS_WINDOW_MS / 1000),
+      totalEvents: this.total,
+      totalWatchSeconds: watched,
+      topMovies: rows
+        .filter((r) => r.activeViewers > 0 || r.watchSeconds > 0)
+        .sort((a, b) => b.activeViewers - a.activeViewers || b.watchSeconds - a.watchSeconds)
+        .slice(0, 8),
+      dropOffAlerts: this.dropOffs(now),
       serverTime: now,
+      mode: this.origin === 'live' ? 'LIVE' : 'SIMULATION',
+      startupMs: {
+        p50: percentile(startup, 0.5),
+        p95: percentile(startup, 0.95),
+        samples: startup.length,
+      },
+      rebufferRatio: waited + watched > 0 ? waited / (waited + watched) : 0,
     };
   }
 
-  private computeDropOffAlerts(now: number): DropOffAlert[] {
+  private dropOffs(now: number): DropOffAlert[] {
     const alerts: DropOffAlert[] = [];
-    for (const [movieId, s] of this.movies) {
-      const recent = s.completedSessions.filter((c) => now - c.finishedAt < 5 * 60_000);
-      if (recent.length < DROP_OFF_MIN_SAMPLES) continue;
-      const movie = this.catalog().find((m) => m.id === movieId);
-      if (!movie) continue;
-      const runtimeSeconds = movie.runtimeMinutes * 60;
-      const drops = recent.filter((r) => r.watchSeconds < runtimeSeconds * DROP_OFF_THRESHOLD).length;
-      const rate = drops / recent.length;
+    for (const v of this.videos.values()) {
+      const over = [...v.sessions.values()].filter(
+        (s) => (s.ended || now - s.lastSeen > 60_000) && now - s.lastSeen < 10 * 60_000,
+      );
+      if (over.length < DROP_OFF_MIN_SAMPLES || v.duration <= 0) continue;
+      const left = over.filter((s) => s.plays.size < v.duration * DROP_OFF_BEFORE).length;
+      const rate = left / over.length;
       if (rate >= DROP_OFF_ALERT_RATE) {
         alerts.push({
-          movieId,
-          title: movie.title,
+          movieId: v.videoId,
+          title: this.title(v.videoId),
           dropOffRate: rate,
-          sampleSize: recent.length,
+          sampleSize: over.length,
           timestamp: now,
         });
       }
@@ -157,33 +128,29 @@ export class Aggregator {
     return alerts.sort((a, b) => b.dropOffRate - a.dropOffRate).slice(0, 5);
   }
 
-  private movieState(id: string): MovieState {
-    let s = this.movies.get(id);
-    if (!s) {
-      s = { viewers: new Set(), watchSeconds: 0, completedSessions: [] };
-      this.movies.set(id, s);
+  private tidy(now: number): void {
+    const cutoff = now - EPS_WINDOW_MS;
+    let n = 0;
+    while (n < this.recent.length && this.recent[n]! < cutoff) n += 1;
+    this.recent.splice(0, n);
+    // Entries are in the order they arrived, so the old ones come first.
+    for (const [id, at] of this.seen) {
+      if (at >= now - KEEP_IDS_MS) break;
+      this.seen.delete(id);
     }
-    return s;
+    for (const v of this.videos.values()) v.prune(now - KEEP_SESSIONS_MS);
   }
+}
 
-  private gc(now: number): void {
-    const epsCutoff = now - EPS_WINDOW_MS;
-    while (this.recent.length > 0 && (this.recent[0]?.ts ?? Infinity) < epsCutoff) {
-      this.recent.shift();
-    }
-    // Expire dedupe entries.
-    if (this.seenEventIds.size > 1000) {
-      const cutoff = now - DEDUPE_WINDOW_MS;
-      for (const [id, ts] of this.seenEventIds) {
-        if (ts < cutoff) this.seenEventIds.delete(id);
-      }
-    }
-    // Expire stale users from active set so the count doesn't drift up.
-    if (this.users.size > 2000) {
-      const cutoff = now - ACTIVE_WINDOW_MS * 2;
-      for (const [id, st] of this.users) {
-        if (st.lastSeen < cutoff) this.users.delete(id);
-      }
-    }
-  }
+export interface VideoReport extends VideoAnalytics {
+  spikes: Moment[];
+  drops: Moment[];
+}
+
+/** Retention and key moments, from stored events. */
+export function report(videoId: string, events: WatchEvent[]): VideoReport {
+  const v = new VideoStats(videoId);
+  for (const e of events) v.apply(e);
+  const a = v.analytics();
+  return { ...a, spikes: findSpikes(a), drops: findDrops(a) };
 }

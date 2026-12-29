@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import { cosine, embed } from '../services/cohere.js';
 import { fetchMovies } from '../services/tmdb.js';
-import { embed, cosine } from '../services/cohere.js';
 
 /** Cache embeddings per process lifetime — descriptions don't change. */
 const embedCache = new Map<string, number[]>();
@@ -41,13 +41,19 @@ export function registerMoviesRoute(app: FastifyInstance): void {
       reply.code(404);
       return { error: 'not found' };
     }
-    const seedVec = await getEmbedding(seed.id, `${seed.title}. ${seed.description}. tags: ${seed.tags.join(', ')}`);
+    const seedVec = await getEmbedding(
+      seed.id,
+      `${seed.title}. ${seed.description}. tags: ${seed.tags.join(', ')}`,
+    );
 
     const scored = await Promise.all(
       movies
         .filter((m) => m.id !== seed.id)
         .map(async (m) => {
-          const v = await getEmbedding(m.id, `${m.title}. ${m.description}. tags: ${m.tags.join(', ')}`);
+          const v = await getEmbedding(
+            m.id,
+            `${m.title}. ${m.description}. tags: ${m.tags.join(', ')}`,
+          );
           return { movie: m, score: cosine(seedVec, v) };
         }),
     );

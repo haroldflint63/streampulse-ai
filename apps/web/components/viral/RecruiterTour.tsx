@@ -11,38 +11,32 @@ interface Step {
 const STEPS: Step[] = [
   {
     title: '1. Live stream ingestion',
-    body:
-      'StreamPulse ingests viewer counts, chat events, and platform metadata as a continuous feature stream. Each stream is a time-series of normalized signals.',
+    body: 'StreamPulse ingests viewer counts, chat events, and platform metadata as a continuous feature stream. Each stream is a time-series of normalized signals.',
     highlight: 'Frontend → API Gateway → Stream Ingestion (Kafka / Redis Streams in prod).',
   },
   {
     title: '2. Viral score calculation',
-    body:
-      'A worker scores each stream every second using a weighted blend of viewer velocity, chat velocity, sentiment, trend match, platform popularity, and an anomaly z-score.',
+    body: 'A worker scores each stream every second using a weighted blend of viewer velocity, chat velocity, sentiment, trend match, platform popularity, and an anomaly z-score.',
     highlight: 'score = 100 · Σ wᵢ · normalize(signalᵢ)',
   },
   {
     title: '3. AI explanation',
-    body:
-      'Top-ranked streams are sent to an LLM (Groq · Llama 3.1) for a natural-language "why is this trending" narrative. The UI animates it in live.',
+    body: 'Top-ranked streams are sent to an LLM (Groq · Llama 3.1) for a natural-language "why is this trending" narrative. The UI animates it in live.',
     highlight: 'Server-side Groq call · API key never reaches the browser.',
   },
   {
     title: '4. Alert delivery',
-    body:
-      'When viral score crosses 80, an alert is dispatched on a WebSocket channel. The dashboard shows it animating in within ~50ms of the score crossing.',
+    body: 'When viral score crosses 80, an alert is dispatched on a WebSocket channel. The dashboard shows it animating in within ~50ms of the score crossing.',
     highlight: 'Pub/Sub fan-out → ws clients · idempotent on (streamId, kind).',
   },
   {
     title: '5. Architecture',
-    body:
-      'Frontend (Next.js 15 / App Router) ↔ Fastify API ↔ Redis Streams + Postgres ↔ scoring workers ↔ Groq. Falls back to in-browser simulator when the backend is offline so the demo never breaks.',
+    body: 'Frontend (Next.js 15 / App Router) ↔ Fastify API ↔ Redis Streams + Postgres ↔ scoring workers ↔ Groq. Falls back to in-browser simulator when the backend is offline so the demo never breaks.',
     highlight: 'See /architecture for the full diagram + data flow.',
   },
   {
     title: '6. Resume summary',
-    body:
-      'Built a real-time AI stream-discovery platform: TypeScript / Next.js / Fastify / WebSockets / Groq. Anomaly-based viral scoring, sub-second ranking updates, server-streamed AI narratives, recruiter-grade UI.',
+    body: 'Built a real-time AI stream-discovery platform: TypeScript / Next.js / Fastify / WebSockets / Groq. Anomaly-based viral scoring, sub-second ranking updates, server-streamed AI narratives, recruiter-grade UI.',
     highlight: 'Open /case-study for tradeoffs, scaling notes, and the full system design.',
   },
 ];

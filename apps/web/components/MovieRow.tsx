@@ -1,7 +1,7 @@
 'use client';
-import { useRef } from 'react';
-import Link from 'next/link';
 import type { Movie, TopMovie } from '@streampulse/shared';
+import Link from 'next/link';
+import { useRef } from 'react';
 
 export function MovieRow({
   title,
@@ -20,8 +20,7 @@ export function MovieRow({
     if (!el) return;
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: 'smooth' });
   };
-  const viewerCount = (id: string) =>
-    topMovies?.find((t) => t.movieId === id)?.activeViewers ?? 0;
+  const viewerCount = (id: string) => topMovies?.find((t) => t.movieId === id)?.activeViewers ?? 0;
 
   if (movies.length === 0) return null;
 
@@ -35,14 +34,36 @@ export function MovieRow({
             aria-label="Scroll left"
             className="flex h-8 w-8 items-center justify-center rounded-full bg-panel/80 text-ink2 transition hover:bg-panel hover:text-ink"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
           </button>
           <button
             onClick={() => scroll(1)}
             aria-label="Scroll right"
             className="flex h-8 w-8 items-center justify-center rounded-full bg-panel/80 text-ink2 transition hover:bg-panel hover:text-ink"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 18l6-6-6-6" />
+            </svg>
           </button>
         </div>
       </div>

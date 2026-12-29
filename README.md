@@ -94,15 +94,15 @@ team.
 
 **Layer breakdown** (full table at [/architecture](https://streampulse-ai.vercel.app/architecture)):
 
-| Layer            | Tech                                              | Role                                     |
-| ---------------- | ------------------------------------------------- | ---------------------------------------- |
+| Layer            | Tech                                                        | Role                                      |
+| ---------------- | ----------------------------------------------------------- | ----------------------------------------- |
 | Frontend         | Next.js 15 · React 19 · Tailwind · Framer Motion · Recharts | Catalog, hero, live dashboard, animations |
-| API Gateway      | Fastify 5 · Zod · pino · helmet · rate-limit      | HTTP + WS, validation, TLS               |
-| Stream Ingestion | Redis Streams (xadd / xreadgroup)                 | Buffered event log, consumer groups      |
-| Scoring Worker   | Node worker · weighted blender · EWMA z-score     | Per-second viral score                   |
-| Ranking Store    | Postgres + Redis ZSET                             | Hot leaderboard + history                |
-| AI Explanation   | Groq Llama 3.1 8B Instant                         | "Why is this trending" narratives        |
-| Alert Dispatcher | Redis pub/sub · WS fan-out                        | Real-time breakout alerts                |
+| API Gateway      | Fastify 5 · Zod · pino · helmet · rate-limit                | HTTP + WS, validation, TLS                |
+| Stream Ingestion | Redis Streams (xadd / xreadgroup)                           | Buffered event log, consumer groups       |
+| Scoring Worker   | Node worker · weighted blender · EWMA z-score               | Per-second viral score                    |
+| Ranking Store    | Postgres + Redis ZSET                                       | Hot leaderboard + history                 |
+| AI Explanation   | Groq Llama 3.1 8B Instant                                   | "Why is this trending" narratives         |
+| Alert Dispatcher | Redis pub/sub · WS fan-out                                  | Real-time breakout alerts                 |
 
 ---
 

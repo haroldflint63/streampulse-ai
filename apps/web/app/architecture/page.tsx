@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Sidebar } from '../../components/viral/Sidebar';
 
 export const metadata = {
@@ -69,8 +69,8 @@ export default function ArchitecturePage() {
           </Link>
           <h1 className="mt-4 text-4xl font-black tracking-tight">System architecture</h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink2">
-            How StreamPulse turns a firehose of viewer events into ranked, AI-explained
-            viral moments — with sub-second updates and a simulator-first failure mode.
+            How StreamPulse turns a firehose of viewer events into ranked, AI-explained viral
+            moments — with sub-second updates and a simulator-first failure mode.
           </p>
 
           <DataFlow />
@@ -103,8 +103,8 @@ export default function ArchitecturePage() {
             <ul className="space-y-2 text-sm text-ink/90">
               <li>
                 <span className="font-semibold text-ink">Edge cache</span> on{' '}
-                <code className="rounded bg-panel/70 px-1 py-0.5 text-xs">/api/insight</code> with
-                a 10s SWR window — cuts Groq spend ~6x in load tests.
+                <code className="rounded bg-panel/70 px-1 py-0.5 text-xs">/api/insight</code> with a
+                10s SWR window — cuts Groq spend ~6x in load tests.
               </li>
               <li>
                 <span className="font-semibold text-ink">Per-IP rate limit</span>: 60 req/min on
@@ -125,9 +125,11 @@ export default function ArchitecturePage() {
                 the dashboard never goes blank.
               </li>
               <li>
-                Groq timeout / 4xx? <code className="rounded bg-panel/70 px-1 py-0.5 text-xs">/api/explain</code>{' '}
-                falls back to a deterministic heuristic narrative — UI shows a{' '}
-                <span className="text-ink">Heuristic</span> chip instead of <span className="text-good">Groq · live</span>.
+                Groq timeout / 4xx?{' '}
+                <code className="rounded bg-panel/70 px-1 py-0.5 text-xs">/api/explain</code> falls
+                back to a deterministic heuristic narrative — UI shows a{' '}
+                <span className="text-ink">Heuristic</span> chip instead of{' '}
+                <span className="text-good">Groq · live</span>.
               </li>
               <li>
                 WebSocket disconnect? Exponential backoff (250ms → 8s) with jitter; UI shows a
@@ -138,7 +140,7 @@ export default function ArchitecturePage() {
 
           <Section title="Database schema (sketch)">
             <pre className="overflow-x-auto rounded-xl border border-line/60 bg-panel/60 p-4 text-[12px] leading-relaxed text-ink/90">
-{`-- streams: dimension table
+              {`-- streams: dimension table
 streams (
   id            text primary key,
   platform      text not null,
@@ -178,21 +180,21 @@ viral_alerts (
             <ol className="list-decimal space-y-2 pl-5 text-sm text-ink/90 marker:text-ink3">
               <li>
                 <span className="font-semibold text-ink">Horizontal workers</span>: scoring is
-                stateless per (streamId, window). Shard by hash(streamId) across N workers via
-                Redis consumer groups.
+                stateless per (streamId, window). Shard by hash(streamId) across N workers via Redis
+                consumer groups.
               </li>
               <li>
-                <span className="font-semibold text-ink">Cold/hot tiering</span>: only the top
-                ~500 streams stay in the Redis ZSET; long-tail streams score every 10s instead of
-                every 1s.
+                <span className="font-semibold text-ink">Cold/hot tiering</span>: only the top ~500
+                streams stay in the Redis ZSET; long-tail streams score every 10s instead of every
+                1s.
               </li>
               <li>
                 <span className="font-semibold text-ink">Postgres partitioning</span> by day on
                 signal_snapshots so the working set fits in RAM.
               </li>
               <li>
-                <span className="font-semibold text-ink">Edge WS</span>: terminate WebSockets at
-                the edge (Cloudflare / Fly), publish from origin via Redis pub/sub.
+                <span className="font-semibold text-ink">Edge WS</span>: terminate WebSockets at the
+                edge (Cloudflare / Fly), publish from origin via Redis pub/sub.
               </li>
             </ol>
           </Section>
@@ -213,7 +215,9 @@ viral_alerts (
 
 function Card({ children, tone, index }: { children: ReactNode; tone: string; index: number }) {
   return (
-    <div className={`relative overflow-hidden rounded-xl border bg-gradient-to-br ${tone} p-4 backdrop-blur`}>
+    <div
+      className={`relative overflow-hidden rounded-xl border bg-gradient-to-br ${tone} p-4 backdrop-blur`}
+    >
       <span className="absolute right-3 top-3 inline-flex h-6 w-6 items-center justify-center rounded-md bg-bg/60 text-[10px] font-bold tabular-nums text-ink2">
         {index}
       </span>
@@ -260,9 +264,7 @@ function DataFlow() {
               </div>
               <div className="mt-0.5 text-sm font-bold text-ink">{n.label}</div>
             </div>
-            {i < nodes.length - 1 && (
-              <span className="select-none text-lg text-ink3">→</span>
-            )}
+            {i < nodes.length - 1 && <span className="select-none text-lg text-ink3">→</span>}
           </div>
         ))}
       </div>

@@ -24,33 +24,33 @@ export default function CaseStudyPage() {
             Building a real-time viral-moment engine
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink2">
-            How and why I built StreamPulse — the design, math, tradeoffs, and the
-            production patterns I borrowed from streaming-platform engineering teams.
+            How and why I built StreamPulse — the design, math, tradeoffs, and the production
+            patterns I borrowed from streaming-platform engineering teams.
           </p>
 
           <H2>The problem</H2>
           <P>
-            Across Twitch, YouTube Live, Kick, and TikTok Live, hundreds of thousands of streams
-            go live every hour. Most viewers find content via a static "browse by category"
-            grid that updates on a slow timer and ignores momentum entirely. The streams
-            actually breaking out — going from 800 viewers to 12,000 in five minutes because
-            something interesting just happened — get buried.
+            Across Twitch, YouTube Live, Kick, and TikTok Live, hundreds of thousands of streams go
+            live every hour. Most viewers find content via a static "browse by category" grid that
+            updates on a slow timer and ignores momentum entirely. The streams actually breaking out
+            — going from 800 viewers to 12,000 in five minutes because something interesting just
+            happened — get buried.
           </P>
           <P>
-            The product question: <em>can we surface those viral moments in real time</em>, with
-            an explanation a human can trust, before the moment is over?
+            The product question: <em>can we surface those viral moments in real time</em>, with an
+            explanation a human can trust, before the moment is over?
           </P>
 
           <H2>The approach</H2>
           <P>
             Treat each live stream as a <strong>time-series feature vector</strong>. Compute a
-            single normalized score every second from a weighted blend of leading indicators,
-            and let an LLM produce a natural-language narrative for the top streams.
+            single normalized score every second from a weighted blend of leading indicators, and
+            let an LLM produce a natural-language narrative for the top streams.
           </P>
 
           <H2>AI scoring formula</H2>
           <Code>
-{`score = 100 · Σ wᵢ · normalize(signalᵢ)
+            {`score = 100 · Σ wᵢ · normalize(signalᵢ)
 
 w_viewerVelocity     = 0.22
 w_chatVelocity       = 0.22
@@ -61,24 +61,24 @@ w_platformPopularity = 0.07
 w_viewersBase        = 0.05`}
           </Code>
           <P>
-            <strong>Why these weights?</strong> Viewer velocity and chat velocity dominate
-            because, empirically, those two signals lead every measurable "viral" outcome by 30–
-            90 seconds. Anomaly score sits at 0.20 to penalize streams that are big-but-flat
-            (Magnus Carlsen always has 40k viewers — that&apos;s not viral). Sentiment is capped
-            at 0.12 because chat sentiment is noisy and easy to game.
+            <strong>Why these weights?</strong> Viewer velocity and chat velocity dominate because,
+            empirically, those two signals lead every measurable "viral" outcome by 30– 90 seconds.
+            Anomaly score sits at 0.20 to penalize streams that are big-but-flat (Magnus Carlsen
+            always has 40k viewers — that&apos;s not viral). Sentiment is capped at 0.12 because
+            chat sentiment is noisy and easy to game.
           </P>
           <P>
-            Each signal is independently normalized to [0,1]: viewer velocity through a sigmoid
-            so a 50% jump saturates near 0.95; chat velocity centered on 1.0 = baseline; viewer
-            base log-scaled so a 50k stream isn&apos;t worth 10x a 5k stream.
+            Each signal is independently normalized to [0,1]: viewer velocity through a sigmoid so a
+            50% jump saturates near 0.95; chat velocity centered on 1.0 = baseline; viewer base
+            log-scaled so a 50k stream isn&apos;t worth 10x a 5k stream.
           </P>
 
           <H2>Anomaly detection</H2>
           <P>
-            The simplest version is a rolling z-score: maintain a 10-minute baseline of viewers
-            and chat velocity per stream; flag any reading more than 2.5σ above the mean. In
-            practice I weight more recent samples heavier (EWMA, α=0.3) because creator
-            schedules drift across days.
+            The simplest version is a rolling z-score: maintain a 10-minute baseline of viewers and
+            chat velocity per stream; flag any reading more than 2.5σ above the mean. In practice I
+            weight more recent samples heavier (EWMA, α=0.3) because creator schedules drift across
+            days.
           </P>
 
           <H2>Tradeoffs</H2>
@@ -110,12 +110,12 @@ w_viewersBase        = 0.05`}
               consumer groups — linear scale.
             </li>
             <li>
-              <strong>Hot/cold tiering</strong>: only the top ~500 streams score every 1s; the
-              long tail scores every 10s. Cuts compute by ~80% on real traffic distributions.
+              <strong>Hot/cold tiering</strong>: only the top ~500 streams score every 1s; the long
+              tail scores every 10s. Cuts compute by ~80% on real traffic distributions.
             </li>
             <li>
-              <strong>Edge WebSocket termination</strong> via Fly / Cloudflare so origin only
-              speaks Redis pub/sub.
+              <strong>Edge WebSocket termination</strong> via Fly / Cloudflare so origin only speaks
+              Redis pub/sub.
             </li>
             <li>
               <strong>Postgres time-series partitioning</strong> by day on{' '}
@@ -143,42 +143,52 @@ w_viewersBase        = 0.05`}
           <H2>Failure handling</H2>
           <List>
             <li>WebSocket disconnect → exponential backoff with jitter, status chip in the UI.</li>
-            <li>Groq timeout / 4xx → deterministic heuristic narrative + visible "Heuristic" badge.</li>
-            <li>Backend offline → in-browser <code>ViralSimulator</code> takes over.</li>
-            <li>Idempotency on alerts via (streamId, kind) so reconnect storms don&apos;t double-fire.</li>
+            <li>
+              Groq timeout / 4xx → deterministic heuristic narrative + visible "Heuristic" badge.
+            </li>
+            <li>
+              Backend offline → in-browser <code>ViralSimulator</code> takes over.
+            </li>
+            <li>
+              Idempotency on alerts via (streamId, kind) so reconnect storms don&apos;t double-fire.
+            </li>
           </List>
 
           <H2>What I&apos;d build next</H2>
           <List>
             <li>Real chat-sentiment ONNX model (DistilBERT) running in the worker.</li>
-            <li>Cross-platform creator identity (resolve same person across Twitch + YT + Kick).</li>
+            <li>
+              Cross-platform creator identity (resolve same person across Twitch + YT + Kick).
+            </li>
             <li>Replay mode: scrub through the last hour of viral moments with the score curve.</li>
             <li>Per-user "favorites" with Supabase auth + RLS, push notifications via SW.</li>
-            <li>A/B test alternate weight vectors on a held-out cohort, optimize for CTR-to-stream.</li>
+            <li>
+              A/B test alternate weight vectors on a held-out cohort, optimize for CTR-to-stream.
+            </li>
           </List>
 
           <H2>Resume bullets</H2>
           <div className="mt-3 space-y-2 rounded-2xl border border-accent2/30 bg-gradient-to-br from-accent2/10 to-accent/5 p-5">
             <Bullet>
               Built a real-time AI stream-discovery platform (Next.js 15, TypeScript, Fastify,
-              WebSockets, Redis Streams, Groq Llama 3.1) that ingests viewer / chat events and
-              ranks live streams by an anomaly-based viral score updated every second.
+              WebSockets, Redis Streams, Groq Llama 3.1) that ingests viewer / chat events and ranks
+              live streams by an anomaly-based viral score updated every second.
             </Bullet>
             <Bullet>
-              Designed a weighted-feature scoring engine (viewer velocity, chat velocity,
-              sentiment, trend match, EWMA z-score anomaly) with per-signal normalization;
-              shipped a same-origin <code>/api/explain</code> Groq proxy generating
-              1-sentence "why this is trending" narratives at ~700ms p95.
+              Designed a weighted-feature scoring engine (viewer velocity, chat velocity, sentiment,
+              trend match, EWMA z-score anomaly) with per-signal normalization; shipped a
+              same-origin <code>/api/explain</code> Groq proxy generating 1-sentence "why this is
+              trending" narratives at ~700ms p95.
             </Bullet>
             <Bullet>
-              Engineered a dual-mode runtime: when the backend is offline, the frontend falls
-              back to a deterministic in-browser <code>ViralSimulator</code> that drives the
-              same components — the dashboard is never empty, even during cold starts.
+              Engineered a dual-mode runtime: when the backend is offline, the frontend falls back
+              to a deterministic in-browser <code>ViralSimulator</code> that drives the same
+              components — the dashboard is never empty, even during cold starts.
             </Bullet>
             <Bullet>
-              Built a recruiter-grade UI: glass-morphism panels, animated stream cards
-              (Framer Motion), Recharts velocity chart, and a 6-step guided "Recruiter Demo"
-              tour explaining the architecture in under 60 seconds.
+              Built a recruiter-grade UI: glass-morphism panels, animated stream cards (Framer
+              Motion), Recharts velocity chart, and a 6-step guided "Recruiter Demo" tour explaining
+              the architecture in under 60 seconds.
             </Bullet>
           </div>
 
@@ -203,13 +213,19 @@ w_viewersBase        = 0.05`}
 }
 
 function H2({ children }: { children: ReactNode }) {
-  return <h2 className="mt-10 text-sm font-bold uppercase tracking-[0.18em] text-ink3">{children}</h2>;
+  return (
+    <h2 className="mt-10 text-sm font-bold uppercase tracking-[0.18em] text-ink3">{children}</h2>
+  );
 }
 function P({ children }: { children: ReactNode }) {
   return <p className="mt-3 text-[15px] leading-relaxed text-ink/90">{children}</p>;
 }
 function List({ children }: { children: ReactNode }) {
-  return <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink/90 marker:text-ink3">{children}</ul>;
+  return (
+    <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink/90 marker:text-ink3">
+      {children}
+    </ul>
+  );
 }
 function Code({ children }: { children: ReactNode }) {
   return (
@@ -222,7 +238,9 @@ function Tradeoff({ chose, over, why }: { chose: string; over: string; why: stri
   return (
     <div className="mt-3 rounded-xl border border-line/60 bg-panel/40 p-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="rounded-md bg-good/15 px-2 py-0.5 font-bold text-good">Chose: {chose}</span>
+        <span className="rounded-md bg-good/15 px-2 py-0.5 font-bold text-good">
+          Chose: {chose}
+        </span>
         <span className="text-ink3">over</span>
         <span className="rounded-md bg-ink3/15 px-2 py-0.5 font-medium text-ink2">{over}</span>
       </div>

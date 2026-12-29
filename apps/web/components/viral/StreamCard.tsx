@@ -1,8 +1,8 @@
 'use client';
-import { motion } from 'framer-motion';
 import type { LiveStream } from '@streampulse/shared';
-import { ViralBadge } from './ViralBadge';
+import { motion } from 'framer-motion';
 import { Sparkline } from './Sparkline';
+import { ViralBadge } from './ViralBadge';
 
 interface Props {
   stream: LiveStream;
@@ -34,7 +34,9 @@ export function StreamCard({ stream, active, spiking, onClick, rank }: Props) {
       onClick={onClick}
       whileHover={{ y: -2 }}
       whileTap={{ scale: 0.99 }}
-      animate={spiking ? { boxShadow: '0 0 0 1px rgba(255,49,88,0.6), 0 0 32px rgba(255,49,88,0.35)' } : {}}
+      animate={
+        spiking ? { boxShadow: '0 0 0 1px rgba(255,49,88,0.6), 0 0 32px rgba(255,49,88,0.35)' } : {}
+      }
       transition={{ layout: { type: 'spring', stiffness: 320, damping: 32 } }}
       className={`group relative flex w-full items-stretch gap-4 overflow-hidden rounded-xl border bg-panel/60 p-3 text-left backdrop-blur transition ${
         active ? 'border-accent2/60 bg-panel' : 'border-line/60 hover:border-line'
@@ -65,9 +67,7 @@ export function StreamCard({ stream, active, spiking, onClick, rank }: Props) {
               <span className="text-ink3">·</span>
               <span className="text-ink3">{PLATFORM_LABEL[stream.platform]}</span>
             </div>
-            <div className="mt-0.5 line-clamp-1 text-sm font-semibold text-ink">
-              {stream.title}
-            </div>
+            <div className="mt-0.5 line-clamp-1 text-sm font-semibold text-ink">{stream.title}</div>
           </div>
           <ViralBadge score={stream.viralScore} size="sm" pulsing={spiking} />
         </div>
@@ -79,9 +79,7 @@ export function StreamCard({ stream, active, spiking, onClick, rank }: Props) {
                 <span className="h-0.5 w-0.5 rounded-full bg-ink3" /> {r}
               </span>
             ))}
-            {stream.reasons.length === 0 && (
-              <span className="text-ink3">No notable signals</span>
-            )}
+            {stream.reasons.length === 0 && <span className="text-ink3">No notable signals</span>}
           </div>
           <Sparkline data={stream.viewerHistory} className="h-8 w-24 shrink-0" />
         </div>
